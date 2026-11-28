@@ -33,12 +33,13 @@ final class TranslationFiles {
 	/**
 	 * @param sourceName the source's name, for issues
 	 * @param keyPrefix  segments put before every key, or empty for none
-	 * @param grouping   folder paths inside a locale folder that add no key segment
+	 * @param grouping   folder paths inside a locale folder that add no key segment; one ending in {@code /**}
+	 *                   groups everything below its folder, file names included
 	 * @param treeReader reads JSON and YAML files
 	 */
 	TranslationFiles(String sourceName, String keyPrefix, Set<String> grouping, Function<InputStream, JsonNode> treeReader) {
 		this.sourceName = sourceName;
-		this.keyPrefix = keyPrefix.isEmpty() ? "" : keyPrefix + ".";
+		this.keyPrefix = keyPrefix;
 		this.grouping = grouping;
 		this.treeReader = treeReader;
 	}
@@ -76,10 +77,19 @@ final class TranslationFiles {
 			return;
 		}
 
-		String prefix = keyPrefix + segments(relative.substring(0, relative.length() - extension.length()));
+		String prefix = key(keyPrefix, segments(relative.substring(0, relative.length() - extension.length())));
 		try (InputStream input = stream.open()) {
-			if (extension.equals(".properties")) properties(locale, prefix, origin, input);
-			else tree(locale, prefix, origin, treeReader.apply(input));
+			if (extension.equals(".properties")) {
+				properties(locale, prefix, origin, input);
+				return;
+			}
+
+			JsonNode node = treeReader.apply(input);
+			if (prefix.isEmpty() && node != null && !node.isObject() && !node.isNull() && !node.isMissingNode()) {
+				issue(null, locale, origin, "Its path adds no key segment, so it holds an object of messages by key");
+				return;
+			}
+			tree(locale, prefix, origin, node);
 		} catch (IOException | RuntimeException exception) {
 			issue(null, locale, origin, "Cannot read: " + message(exception));
 		}
@@ -93,7 +103,7 @@ final class TranslationFiles {
 		Properties properties = new Properties();
 		properties.load(new InputStreamReader(input, StandardCharsets.UTF_8));
 
-		new TreeMap<>(properties).forEach((key, value) -> put(locale, prefix + "." + key, value.toString(), origin));
+		new TreeMap<>(properties).forEach((key, value) -> put(locale, key(prefix, key.toString()), value.toString(), origin));
 	}
 
 	private void tree(Locale locale, String prefix, String origin, JsonNode node) {
@@ -101,7 +111,7 @@ final class TranslationFiles {
 
 		if (node.isObject()) {
 			for (Map.Entry<String, JsonNode> field : node.properties())
-				tree(locale, prefix + "." + field.getKey(), origin, field.getValue());
+				tree(locale, key(prefix, field.getKey()), origin, field.getValue());
 			return;
 		}
 
@@ -139,13 +149,20 @@ final class TranslationFiles {
 		content.issue(new Issue(Issue.Kind.SOURCE, key, locale, sourceName, origin, detail));
 	}
 
+	/**
+	 * The key segments a file's path adds: every folder and the file's own name, except a grouping folder, and
+	 * except everything below a folder grouped with {@code /**}.
+	 */
 	private String segments(String path) {
 		String[] parts = path.split("/");
 		StringBuilder folder = new StringBuilder();
 		StringBuilder segments = new StringBuilder();
 
 		for (int index = 0; index < parts.length; index++) {
-			if (index > 0) folder.append('/');
+			if (index > 0) {
+				if (grouping.contains(folder + "/**")) break;
+				folder.append('/');
+			}
 			folder.append(parts[index]);
 			if (index < parts.length - 1 && grouping.contains(folder.toString())) continue;
 
@@ -154,6 +171,10 @@ final class TranslationFiles {
 		}
 
 		return segments.toString();
+	}
+
+	private static String key(String prefix, String segment) {
+		return prefix.isEmpty() ? segment : prefix + "." + segment;
 	}
 
 	private static String extension(String lower) {

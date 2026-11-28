@@ -49,7 +49,10 @@ import java.util.stream.Stream;
  * write the same keys.</p>
  *
  * <p>A folder that only groups other folders adds no key segment ({@link Builder#grouping(String...)}): with
- * {@code web} grouping, {@code en/web/website/forum.json} holds {@code website.forum.*}.</p>
+ * {@code web} grouping, {@code en/web/website/forum.json} holds {@code website.forum.*}. With {@code game/client/**},
+ * nothing below {@code game/client} adds a segment, file names included, so its files hold whole keys:
+ * {@code en/game/client/items/blocks.json} with {@code "block.create.cogwheel"} holds
+ * {@code game.client.block.create.cogwheel}.</p>
  */
 public final class FileSource implements Source {
 	/**
@@ -58,7 +61,7 @@ public final class FileSource implements Source {
 	public static final String ROOT_FOLDER = "all";
 
 	private static final Pattern KEY_PREFIX = Pattern.compile("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*");
-	private static final Pattern FOLDER_PATH = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*");
+	private static final Pattern FOLDER_PATH = Pattern.compile("[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*(/\\*\\*)?");
 
 	private final String name;
 	private final Path folder;
@@ -258,14 +261,21 @@ public final class FileSource implements Source {
 		 * every locale folder, the root locale's included; with {@code game/extras}, {@code game} still adds its
 		 * segment. Two files that give the same key this way are reported like any other key written twice.
 		 *
+		 * <p>A path ending in {@code /**} groups everything below its folder, the files' own names included, while
+		 * the folder itself and those around it still add their segments. With {@code game/client/**}, every file
+		 * below {@code game/client}, at any depth, holds whole keys after {@code game.client}:
+		 * {@code en/game/client/items/blocks.json} with {@code "block.create.cogwheel"} holds
+		 * {@code game.client.block.create.cogwheel}, so the folders and files there can be named for people while
+		 * the keys keep another program's names.</p>
+		 *
 		 * <pre>{@code
 		 * FileSource.builder(repository, configura)
-		 *         .grouping("web", "game/extras")
+		 *         .grouping("web", "game/extras", "game/client/**")
 		 *         .build();
 		 * }</pre>
 		 *
 		 * @param folders paths relative to a locale folder, of segments of letters, digits, _ and - separated by
-		 *                {@code /}, such as {@code web} or {@code game/extras}
+		 *                {@code /}, such as {@code web} or {@code game/extras}, optionally ending in {@code /**}
 		 * @return this builder
 		 * @throws IllegalArgumentException when a path is empty or not made of such segments
 		 */
@@ -273,7 +283,7 @@ public final class FileSource implements Source {
 			for (String folder : folders) {
 				Objects.requireNonNull(folder, "folder");
 				if (!FOLDER_PATH.matcher(folder).matches())
-					throw new IllegalArgumentException("'" + folder + "' is no folder path; write segments of letters, digits, _ and - separated by /");
+					throw new IllegalArgumentException("'" + folder + "' is no folder path; write segments of letters, digits, _ and - separated by /, optionally ending in /**");
 
 				grouping.add(folder);
 			}

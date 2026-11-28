@@ -198,6 +198,39 @@ class SemanticaCliTest {
 	}
 
 	@Test
+	void bundlesWholeMinecraftKeysFromFilesBelowAGroupedFolder() throws IOException {
+		write("semantica.json", """
+				{
+				  "defaultLocale": "en",
+				  "grouping": ["game/client/**"],
+				  "markup": { "game.client": { "format": "minecraft" } },
+				  "products": { "client": ["game.client"] }
+				}
+				""");
+		write("en/game/client/items/blocks.json", """
+				{
+				  "block.create.cogwheel": "Cogwheel",
+				  "itemGroup.create.base": "Create",
+				  "item.create.netherite_diving_boots": "Netherite Diving Boots",
+				  "item.create.netherite_diving_boots.tooltip": "Diving boots that resist lava"
+				}
+				""");
+		write("en/game/client/interface/guides.json", "{\"create.ponder.belt.header\": \"Connecting %s shafts\"}");
+		write("ru/game/client/items/blocks.json", "{\"block.create.cogwheel\": \"Шестерня\"}");
+		Path output = folder.resolve("../client").normalize();
+
+		assertEquals(0, run(Map.of(), "check", folder.toString()), err::toString);
+		assertEquals(0, run(Map.of(), "bundle", folder.toString(), output.toString()), output());
+		assertEquals(Set.of(
+				"game.client.block.create.cogwheel",
+				"game.client.itemGroup.create.base",
+				"game.client.item.create.netherite_diving_boots",
+				"game.client.item.create.netherite_diving_boots.tooltip",
+				"game.client.create.ponder.belt.header"), Bundle.read(Files.readAllBytes(output.resolve("client/en.json"))).keySet());
+		assertEquals(Map.of("game.client.block.create.cogwheel", "Шестерня"), Bundle.read(Files.readAllBytes(output.resolve("client/ru.json"))));
+	}
+
+	@Test
 	void refusesAGroupingThatIsNoFolderPath() throws IOException {
 		write("semantica.json", "{\"defaultLocale\": \"en\", \"grouping\": [\"web/\"], \"products\": {\"website\": [\"website\"]}}");
 		assertEquals(2, run(Map.of(), "check", folder.toString()));

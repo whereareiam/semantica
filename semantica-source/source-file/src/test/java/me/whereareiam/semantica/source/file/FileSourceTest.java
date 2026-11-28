@@ -15,6 +15,7 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -23,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class FileSourceTest {
 	private static final Locale EN = Locale.ENGLISH;
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+	private static final Locale RU = Locale.forLanguageTag("ru");
 
 	@TempDir
 	Path folder;
@@ -120,6 +122,78 @@ class FileSourceTest {
 	}
 
 	@Test
+	void groupingBelowAFolderLeavesFileNamesOutOfTheKeys() throws IOException {
+		write(folder.resolve("en/game/client/items/blocks.json"), """
+				{
+				  "block.create.cogwheel": "Cogwheel",
+				  "itemGroup.create.base": "Create"
+				}
+				""");
+		write(folder.resolve("en/game/client/interface/guides/belts.json"), """
+				{
+				  "item.create.netherite_diving_boots": "Netherite Diving Boots",
+				  "item.create.netherite_diving_boots.tooltip": "Diving boots that resist lava"
+				}
+				""");
+		write(folder.resolve("en/game/client/sounds.properties"), "subtitles.create.cogwheel=Cogwheel whirs\n");
+		write(folder.resolve("en/game/menu.json"), "{\"title\": \"Menu\"}");
+		write(folder.resolve("ru/game/client/items/blocks.json"), "{\"block.create.cogwheel\": \"Шестерня\"}");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build())
+				.grouping("game/client/**")
+				.build()
+				.load();
+
+		IssueAssert.assertNone(content.getIssues());
+		assertEquals("Cogwheel", content.entries(EN).get("game.client.block.create.cogwheel").text());
+		assertEquals("Create", content.entries(EN).get("game.client.itemGroup.create.base").text());
+		assertEquals("Netherite Diving Boots", content.entries(EN).get("game.client.item.create.netherite_diving_boots").text());
+		assertEquals("Diving boots that resist lava", content.entries(EN).get("game.client.item.create.netherite_diving_boots.tooltip").text());
+		assertEquals("Cogwheel whirs", content.entries(EN).get("game.client.subtitles.create.cogwheel").text());
+		assertEquals("Шестерня", content.entries(RU).get("game.client.block.create.cogwheel").text());
+		assertEquals("Menu", content.entries(EN).get("game.menu.title").text());
+		assertEquals("en/game/client/items/blocks.json", content.entries(EN).get("game.client.block.create.cogwheel").origin());
+		assertTrue(content.entries(EN).keySet().stream().noneMatch(key -> key.contains("items") || key.contains("guides") || key.contains("sounds")));
+	}
+
+	@Test
+	void groupingAFolderAndAllBelowItGivesWholeKeys() throws IOException {
+		write(folder.resolve("en/minecraft/blocks.json"), "{\"block.minecraft.stone\": \"Stone\"}");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build())
+				.grouping("minecraft", "minecraft/**")
+				.build()
+				.load();
+
+		IssueAssert.assertNone(content.getIssues());
+		assertEquals("Stone", content.entries(EN).get("block.minecraft.stone").text());
+	}
+
+	@Test
+	void reportsAFileWhosePathAddsNoSegmentAndHoldsNoObject() throws IOException {
+		write(folder.resolve("en/minecraft/blocks.json"), "\"Stone\"");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build())
+				.grouping("minecraft", "minecraft/**")
+				.build()
+				.load();
+
+		assertEquals(1, content.getIssues().size());
+		assertTrue(content.getIssues().getFirst().getDetail().startsWith("Its path adds no key segment"), content.getIssues()::toString);
+	}
+
+	@Test
+	void reportsAKeyThatTwoFilesBelowAGroupedFolderGive() throws IOException {
+		write(folder.resolve("en/game/client/items/blocks.json"), "{\"block.create.cogwheel\": \"A\"}");
+		write(folder.resolve("en/game/client/interface/screens.json"), "{\"block.create.cogwheel\": \"B\"}");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build()).grouping("game/client/**").build().load();
+
+		Issue issue = IssueAssert.assertReported(content.getIssues(), Issue.Kind.SOURCE, "game.client.block.create.cogwheel", EN);
+		assertTrue(issue.getDetail().startsWith("Also written in "), issue::getDetail);
+	}
+
+	@Test
 	void reportsAKeyThatGroupingGivesTwice() throws IOException {
 		write(folder.resolve("en/web/website.json"), "{\"title\": \"A\"}");
 		write(folder.resolve("en/website.json"), "{\"title\": \"B\"}");
@@ -139,6 +213,10 @@ class FileSourceTest {
 		assertThrows(IllegalArgumentException.class, () -> builder.grouping("/web"));
 		assertThrows(IllegalArgumentException.class, () -> builder.grouping("../web"));
 		assertThrows(IllegalArgumentException.class, () -> builder.grouping("web.site"));
+		assertThrows(IllegalArgumentException.class, () -> builder.grouping("**"));
+		assertThrows(IllegalArgumentException.class, () -> builder.grouping("web/*"));
+		assertThrows(IllegalArgumentException.class, () -> builder.grouping("web/**/site"));
+		assertDoesNotThrow(() -> builder.grouping("game/client/**"));
 	}
 
 	@Test
