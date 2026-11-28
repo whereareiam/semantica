@@ -2,7 +2,7 @@
 
 ## Semantica At A Glance
 
-Semantica is the **translation engine** shared by Yui (Discord bot), Intercept (Velocity plugin) and Oraylen's Arbor. Messages are ICU MessageFormat plus `{@key}` references. A product keeps its own texts in its own repository and ships them, for strangers too; an organisation's translations repository, edited through Weblate, holds only that organisation's layer (its own products, and its own versions of other products' texts, named by topic, never by plugin), and its CI builds one bundle per product from the key prefixes `semantica.json` gives each product. Semantica merges layers of sources (a server's `languages` folder, an organisation's bundles over HTTP, an add-on's own layer), parses every message once, reports issues instead of failing, swaps an immutable catalog at once, and resolves texts along one locale chain. Text formats render resolved messages: Adventure components through MiniMessage, for Adventure 4 and 5.
+Semantica is the **translation engine** shared by Yui (Discord bot), Intercept (Velocity plugin) and other products. Messages are ICU MessageFormat plus `{@key}` references. A product keeps its own texts in its own repository and ships them, for strangers too; an organisation's translations repository, edited through Weblate, holds only that organisation's layer (its own products, and its own versions of other products' texts, named by topic, never by plugin), and its CI builds one bundle per product from the key prefixes `semantica.json` gives each product. Semantica merges layers of sources (a server's `languages` folder, an organisation's bundles over HTTP, an add-on's own layer), parses every message once, reports issues instead of failing, swaps an immutable catalog at once, and resolves texts along one locale chain. Text formats render resolved messages: Adventure components through MiniMessage, for Adventure 4 and 5.
 
 Semantica is platform-agnostic: no players, audiences, interactions, plugin registration or service lookups. The project decides a reader's locale and where a text is shown; Discord (markdown, mentions, slash commands, length limits) belongs to Yui. Each plugin owns its own `Semantica` and registers its own `AdventureTranslator` in `GlobalTranslator`.
 
@@ -32,7 +32,7 @@ When changing behavior:
 - `semantica-source/source-file` (project `:source-file`)
   `FileSource.of(Path, Configura)`: the server's `languages` folder, one folder per locale, paths as key prefixes, watching. `ClasspathSource.of(Class, Configura)`: the default files under `META-INF/semantica/` of the jar or class folder that holds a class, the lowest layer.
 - `semantica-source/source-http` (project `:source-http`)
-  `HttpSource`: an organisation's bundles by product, key prefixes and locales, polled through `manifest.json`; `Manifest` and `Bundle`, also written by `semantica-cli`; `BundleLayout`, by path (the default) or by digest for a file depot.
+  `HttpSource`: an organisation's bundles by product, key prefixes and locales, polled through `manifest.json`; `Manifest` and `Bundle`, also written by `semantica-cli`; `BundleLayout`, the manifest's and the bundles' address templates (`manifest.json` and `{product}/{locale}.json` by default).
 - `semantica-format/common` (project `:semantica-format:common`, artifact `format-common`)
   `Renderer` and `PlainRenderer`. Depends on the api only.
 - `semantica-format/type/format-adventure/common` (project `:format-adventure-common`)
