@@ -47,6 +47,8 @@ FileSource repository = FileSource.builder(dataFolder.resolve("translations"), c
 
 `en/web/website/community/forum.json` then holds `website.community.forum.*`, and a file directly in a grouping folder takes its own name as if it lay one level up: `en/web/common.json` holds `common.*`, beside `en/web/common/buttons.json` with `common.buttons.*`. With `game/extras`, `game` still adds its segment: `en/game/extras/pets.json` holds `game.pets.*`. Two files that give the same key are reported like any key written twice.
 
+A path ending in `/**` groups everything below its folder, the files' own names included, so those files hold whole keys while the folder itself still adds its segment. With `.grouping("game/client/**")`, `en/game/client/items/blocks.json` holding `"block.create.cogwheel": "Cogwheel"` gives `game.client.block.create.cogwheel`: the tree is named for translators, the keys stay Minecraft's.
+
 The folder holds the plugin's own texts: the plugin writes its English defaults into `languages/en/`, such as through Configura's defaults providers, and administrators change them there or add other languages. Semantica only reads the folder.
 
 ## The defaults in a jar

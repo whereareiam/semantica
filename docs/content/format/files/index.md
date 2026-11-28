@@ -49,7 +49,16 @@ A folder can be named as grouping, by its path inside a locale folder, such as `
 | `en/web/common.json` | `common.*` |
 | `en/web/common/buttons.json` | `common.buttons.*` |
 
-A key written twice in one locale, in two files or in one, is reported as a `source` issue; the file read last, by path, wins. That includes two files that give the same key through a grouping folder, such as `en/web/website.json` and `en/website.json`.
+A grouping path ending in `/**`, such as `game/client/**`, groups everything below its folder, at any depth, the files' own names included; the folder itself and the folders around it still add their segments. The files there hold whole keys, written with dots, so folders and files can be named for the people who read the tree while the keys keep the names another program looks them up by, such as Minecraft's. With `game/client/**` grouping:
+
+| File | Holds | Keys |
+| --- | --- | --- |
+| `en/game/client/items/blocks.json` | `"block.create.cogwheel": "Cogwheel"` | `game.client.block.create.cogwheel` |
+| `en/game/client/interface/guides/belts.json` | `"create.ponder.belt.header": "Belts"` | `game.client.create.ponder.belt.header` |
+
+To leave the folder's own name out too, name both: `minecraft` and `minecraft/**` make `en/minecraft/blocks.json` with `"block.minecraft.stone"` hold `block.minecraft.stone`. A file whose path adds no segment at all holds an object of messages by key; anything else in it is a `source` issue.
+
+A key written twice in one locale, in two files or in one, is reported as a `source` issue; the file read last, by path, wins. That includes two files that give the same key through a grouping folder, such as `en/web/website.json` and `en/website.json`, or two files below a folder grouped with `/**`.
 
 ## File types
 

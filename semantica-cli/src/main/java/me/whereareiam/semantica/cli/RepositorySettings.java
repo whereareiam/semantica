@@ -27,7 +27,7 @@ import java.util.Optional;
  * <pre>{@code
  * {
  *   "defaultLocale": "en",
- *   "grouping": ["web"],
+ *   "grouping": ["web", "game/client/**"],
  *   "markup": {
  *     "game":  { "format": "adventure", "allow": ["hover"] },
  *     "realm": { "format": "adventure" },
