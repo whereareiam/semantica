@@ -38,7 +38,7 @@ When changing behavior:
 - `semantica-format/type/format-adventure/common` (project `:format-adventure-common`)
   `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
 - `semantica-format/type/format-adventure/adventure-v4` (project `:format-adventure-v4`)
-  `AdventureRenderer` (with `Rendering`, a reader's placeholders for literal parts), `AdventureTags`, `AdventureTranslator`, `TextArgument`, `TranslatableMessage`, `ComponentValue` for Adventure 4.25 (BungeeCord and Spigot through adventure-platform 4.x), `compileOnly`. Same code as v5 against 4.x: virtual components for named arguments, every MiniMessage tag.
+  `AdventureRenderer` (with `Rendering`, a reader's placeholders for literal parts), `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue` for Adventure 4.25 (BungeeCord and Spigot through adventure-platform 4.x), `compileOnly`. Same code as v5 against 4.x: virtual components for named arguments, every MiniMessage tag.
 - `semantica-format/type/format-adventure/adventure-v5` (project `:format-adventure-v5`)
   The same classes for Adventure 5.2 (Paper, Velocity, Arbor through its own NeoForge bridge), `compileOnly`. Never subclass `AbstractComponentRenderer` in either: 5.x added an abstract method to it.
 - `semantica-processor`
@@ -77,7 +77,7 @@ When changing behavior:
 
 ### API Surfaces
 
-- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `IcuSyntax`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
+- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
 - `CatalogBuilder`, `MessageResolver`, `ValueFormatter`, `ContentParser` and the engine's checks are public for packaging only; projects do not call them.
 - Public API changes are compatibility-sensitive. Public API code has complete Javadocs.
 

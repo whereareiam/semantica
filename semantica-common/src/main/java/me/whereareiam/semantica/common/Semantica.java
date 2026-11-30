@@ -2,6 +2,7 @@ package me.whereareiam.semantica.common;
 
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import me.whereareiam.semantica.Authority;
 import me.whereareiam.semantica.Content;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
@@ -82,7 +83,7 @@ public final class Semantica implements AutoCloseable {
 	private Semantica(Builder builder, LocaleChain chain) {
 		this.chain = chain;
 		this.catalogBuilder = new CatalogBuilder(builder.syntax, chain, builder.maxDepth);
-		this.resolver = new MessageResolver(new ValueFormatter(builder.clock), builder.maxDepth, builder.maxLength);
+		this.resolver = new MessageResolver(new ValueFormatter(builder.clock), builder.maxDepth, builder.maxLength, builder.authority);
 		this.contents = new ContentParser(builder.syntax, CONTENT_LIMIT);
 		this.issueHandler = builder.issueHandler;
 		this.watch = builder.watch;
@@ -453,6 +454,7 @@ public final class Semantica implements AutoCloseable {
 		private int maxDepth = 10;
 		private int maxLength = 32_768;
 		private boolean watch = true;
+		private Authority authority = Authority.NONE;
 
 		/**
 		 * Sets the syntax messages are written in, such as {@code new IcuSyntax()}. Required.
@@ -567,6 +569,18 @@ public final class Semantica implements AutoCloseable {
 		 */
 		public @NotNull Builder watch(boolean watch) {
 			this.watch = watch;
+			return this;
+		}
+
+		/**
+		 * Sets translations that win over this instance's catalog, such as a network's: each message, reference and
+		 * nested message is asked of it first. None by default; the authority's own instance never sets one.
+		 *
+		 * @param authority the authority, such as Semantica's Adventure format's {@code AdventureAuthority.global()}
+		 * @return this builder
+		 */
+		public @NotNull Builder authority(@NotNull Authority authority) {
+			this.authority = Objects.requireNonNull(authority, "authority");
 			return this;
 		}
 

@@ -88,6 +88,19 @@ player.sendMessage(Component.translatable("shop.bought",
 
 The translator answers only keys its instance's default locale has, and returns `null` for any other, so the next source answers: vanilla keys stay with Minecraft, and another plugin's keys with that plugin.
 
+### Rendering with the network's texts
+
+A plugin that renders its texts itself, such as through Keystone, rather than sending translatable components, gives its instance the authority as its `Authority`, so the network's texts win there too:
+
+```java
+Semantica.builder()
+        // ...
+        .authority(AdventureAuthority.global())
+        .build();
+```
+
+`AdventureAuthority.global()` finds the translator named `semantica:authority` among `GlobalTranslator`'s sources (again every five seconds) and, for each message, reference and nested message it can translate in the reader's locale, answers with its rendering as a `ComponentValue`, nested messages included. See [Layers and sources](../layers/index.md#a-networks-texts-first).
+
 ### Declared messages
 
 A [declared message](../messages/index.md) is sent the same way with `TranslatableMessage.of(message)`: its key, and each value as a `TextArgument` of its kind.
