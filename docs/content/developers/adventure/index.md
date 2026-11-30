@@ -88,6 +88,16 @@ player.sendMessage(Component.translatable("shop.bought",
 
 The translator answers only keys its instance's default locale has, and returns `null` for any other, so the next source answers: vanilla keys stay with Minecraft, and another plugin's keys with that plugin.
 
+### Declared messages
+
+A [declared message](../messages/index.md) is sent the same way with `TranslatableMessage.of(message)`: its key, and each value as a `TextArgument` of its kind.
+
+```java
+player.sendMessage(TranslatableMessage.of(messages.reloaded(version, millis)));
+```
+
+A nested message, such as a state inside a line (`Message.of("shop.line").with("state", Message.of("shop.state.open"))`), becomes a translatable component of its own, inside joined and linked values too. So whichever translator answers the outer key, the network's authority in another class loader included, also translates the nested one in the reader's locale; a `Message` passed with `TextArgument.of` crosses to another copy only as its key.
+
 ### The authority
 
 Adventure asks its sources in no fixed order, so registering first does not mean answering first. One translator per server, such as a network's, registers as the authority instead:

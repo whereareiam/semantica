@@ -4,7 +4,7 @@ version: 0.2.0
 
 # Update 0.2.0 - Declared Messages
 
-Semantica 0.2.0 lets a project declare its messages in code: `@Messages` interfaces whose `@Default`s are checked when it compiles, implemented without reflection and shipped in its jar for `ClasspathSource`. Configs hold `Content`, an administrator's own text that may pull in translated messages with `{@key}`, and the Adventure renderers take a reader's placeholders for literal parts only.
+Semantica 0.2.0 lets a project declare its messages in code: `@Messages` interfaces whose `@Default`s are checked when it compiles, implemented without reflection and shipped in its jar for `ClasspathSource`. Configs hold `Content`, an administrator's own text that may pull in translated messages with `{@key}`, and the Adventure renderers take a reader's placeholders for literal parts only. `TranslatableMessage.of(message)` sends a declared message through Adventure's `GlobalTranslator`, nested messages included, so a network's authority words it first.
 
 ## Upgrading
 
