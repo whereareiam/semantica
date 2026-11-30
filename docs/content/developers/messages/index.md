@@ -86,6 +86,8 @@ Message cooldown = messages.cooldown(3.5);   // Message.of("commands.cooldown").
 player.sendMessage(renderer.render(semantica.resolve(cooldown, locale)));
 ```
 
+On a server where a network's translations answer first, send it as a translatable component instead, so Adventure's `GlobalTranslator` asks the network's authority before the plugin's own translator: `player.sendMessage(TranslatableMessage.of(cooldown))`. See [Adventure](../adventure/index.md#declared-messages).
+
 ## Ship the defaults
 
 The defaults go into the jar as files of the [file layout](../../format/files/index.md), under `META-INF/semantica/<locale>/`, a file per interface named by its prefix: `META-INF/semantica/en/commands.json`, and `chirper/vote.json` for `@Messages("chirper.vote")`. A message of several lines is a list of strings.
