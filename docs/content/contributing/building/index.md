@@ -28,4 +28,4 @@ publishes every module as version `local` to `~/.m2`; a product with `mavenLocal
 
 ## Development builds and releases
 
-A development build is started by hand with the `Development build` workflow on a branch; it publishes every module as `<branch>-<commit>`, such as `feature-rewrite-1a2b3c4`, to `https://registry.whereareiam.me/maven/packages`. Publishing a GitHub release publishes the release's version. See `AGENTS.md` for titles, labels and release notes.
+A development build is started by hand with the `Development build` workflow on a branch; it publishes every module as `<branch>-<commit>`, such as `feature-rewrite-1a2b3c4`, to `https://registry.whereareiam.me/maven/packages`, and as a GitHub pre-release of that name with the changes since the previous pre-release. Publishing a GitHub release publishes the release's version. See `AGENTS.md` for titles, labels and release notes.
