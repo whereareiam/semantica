@@ -3,61 +3,95 @@ package me.whereareiam.semantica.source.http;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
-import java.net.URI;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Where an {@link HttpSource} finds the manifest and the bundles below its base address.
+ * Where an {@link HttpSource} finds the manifest and the bundles below its base address, as two address templates.
  *
+ * <p>A template is an address relative to the base in which placeholders stand for parts that vary:</p>
  * <ul>
- *     <li>{@link #paths()}, the default: {@code manifest.json} and {@code <product>/<locale>.json}, the folder
- *     {@code semantica-cli bundle} writes, published as it is.</li>
- *     <li>{@link #digests(String)}: a file depot that serves files by their digest and a moving name for the
- *     manifest. The manifest is read at the name given, and each bundle at {@code sha256-<hash>/<locale>.json},
- *     where {@code <hash>} is the hash the manifest lists for it.</li>
+ *     <li>{@code {product}}: the product, such as {@code intercept};</li>
+ *     <li>{@code {locale}}: the bundle's locale tag, such as {@code pt-BR}; bundle templates only;</li>
+ *     <li>{@code {hash}}: the bundle's hash in the manifest, 64 lowercase hex digits; bundle templates only.</li>
  * </ul>
  *
+ * <p>The {@link #standard()} layout is the folder {@code semantica-cli bundle} writes, published as it is:
+ * {@code manifest.json} and {@code {product}/{locale}.json}. A server that keeps files by their content and gives
+ * the manifest a name that redirects to its current version is read with templates of its own:</p>
+ *
  * <pre>{@code
- * HttpSource bundles = HttpSource.builder(URI.create("https://files.oraylen.com/translations/"))
+ * HttpSource bundles = HttpSource.builder(URI.create("https://files.example.org/translations/"))
  *         .product("intercept")
- *         .layout(BundleLayout.digests("@manifest"))
+ *         .layout(BundleLayout.of("current", "by-hash/{hash}/{locale}.json"))
  *         .build();
  * }</pre>
  *
  * <p>Either way a bundle is used only when the SHA-256 of its bytes equals the manifest's hash, and the cache keeps
  * {@code manifest.json} and {@code <product>/<locale>.json}.</p>
+ *
+ * @param manifest the manifest's address template
+ * @param bundle   a bundle's address template
  */
-public sealed interface BundleLayout permits BundleLayout.Paths, BundleLayout.Digests {
+public record BundleLayout(@NotNull String manifest, @NotNull String bundle) {
+	private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]*)}");
+	private static final Pattern SCHEME = Pattern.compile("^[A-Za-z][A-Za-z0-9+.-]*:");
+	private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
+	private static final Set<String> MANIFEST_PLACEHOLDERS = Set.of("product");
+	private static final Set<String> BUNDLE_PLACEHOLDERS = Set.of("product", "locale", "hash");
+
 	/**
-	 * Returns the layout {@code semantica-cli bundle} writes: {@code manifest.json} and
-	 * {@code <product>/<locale>.json}.
+	 * Checks both templates.
 	 *
-	 * @return the layout
+	 * @throws IllegalArgumentException when a template is blank, not relative to the base, holds a placeholder it
+	 *                                  may not hold or a lone brace, or when the bundle template tells locales apart
+	 *                                  by neither {@code {locale}} nor {@code {hash}}
 	 */
-	static @NotNull BundleLayout paths() {
-		return new Paths();
+	public BundleLayout {
+		Objects.requireNonNull(manifest, "manifest");
+		Objects.requireNonNull(bundle, "bundle");
+		check("manifest", manifest, MANIFEST_PLACEHOLDERS);
+		Set<String> inBundle = check("bundle", bundle, BUNDLE_PLACEHOLDERS);
+		if (!inBundle.contains("locale") && !inBundle.contains("hash"))
+			throw new IllegalArgumentException("The bundle template '" + bundle + "' holds neither {locale} nor {hash}");
 	}
 
 	/**
-	 * Returns the layout of a file depot that serves bundles by their digest: the manifest at a name of its own,
-	 * which may answer with a redirect, and each bundle at {@code sha256-<hash>/<locale>.json}.
+	 * Returns the layout {@code semantica-cli bundle} writes: {@code manifest.json} and
+	 * {@code {product}/{locale}.json}.
 	 *
-	 * @param manifest the manifest's address relative to the base, such as {@code @manifest}
 	 * @return the layout
-	 * @throws IllegalArgumentException when the name is blank or no relative address
 	 */
-	static @NotNull BundleLayout digests(@NotNull String manifest) {
-		return new Digests(manifest);
+	public static @NotNull BundleLayout standard() {
+		return new BundleLayout("manifest.json", "{product}/{locale}.json");
+	}
+
+	/**
+	 * Returns a layout of the given templates.
+	 *
+	 * @param manifest the manifest's address template, which may hold {@code {product}}
+	 * @param bundle   a bundle's address template, which may hold {@code {product}}, {@code {locale}} and
+	 *                 {@code {hash}}, and holds at least {@code {locale}} or {@code {hash}}
+	 * @return the layout
+	 * @throws IllegalArgumentException as {@link #BundleLayout(String, String)}
+	 */
+	public static @NotNull BundleLayout of(@NotNull String manifest, @NotNull String bundle) {
+		return new BundleLayout(manifest, bundle);
 	}
 
 	/**
 	 * Returns the manifest's address relative to the base.
 	 *
+	 * @param product the product
 	 * @return the address, such as {@code manifest.json}
 	 */
-	@NotNull String manifest();
+	public @NotNull String manifest(@NotNull String product) {
+		return fill(manifest, product, null, null);
+	}
 
 	/**
 	 * Returns a bundle's address relative to the base.
@@ -66,43 +100,37 @@ public sealed interface BundleLayout permits BundleLayout.Paths, BundleLayout.Di
 	 * @param locale  the locale
 	 * @param hash    the bundle's hash in the manifest
 	 * @return the address, such as {@code intercept/en.json}
-	 * @throws IOException when the layout needs the hash and it is no SHA-256 in lowercase hex
+	 * @throws IOException when the template holds {@code {hash}} and the hash is no SHA-256 in lowercase hex
 	 */
-	@NotNull String bundle(@NotNull String product, @NotNull Locale locale, @NotNull String hash) throws IOException;
-
-	/**
-	 * Bundles by product and locale, the folder {@code semantica-cli bundle} writes.
-	 */
-	record Paths() implements BundleLayout {
-		@Override
-		public @NotNull String manifest() {
-			return "manifest.json";
-		}
-
-		@Override
-		public @NotNull String bundle(@NotNull String product, @NotNull Locale locale, @NotNull String hash) {
-			return Manifest.path(product, locale);
-		}
+	public @NotNull String bundle(@NotNull String product, @NotNull Locale locale, @NotNull String hash) throws IOException {
+		if (bundle.contains("{hash}") && !SHA_256.matcher(hash).matches())
+			throw new IOException("The manifest's hash '" + hash + "' is no SHA-256");
+		return fill(bundle, product, locale.toLanguageTag(), hash);
 	}
 
-	/**
-	 * Bundles by digest, the manifest by a name.
-	 *
-	 * @param manifest the manifest's address relative to the base
-	 */
-	record Digests(@NotNull String manifest) implements BundleLayout {
-		private static final Pattern SHA_256 = Pattern.compile("[0-9a-f]{64}");
+	private static Set<String> check(String name, String template, Set<String> allowed) {
+		if (template.isBlank() || template.startsWith("/") || SCHEME.matcher(template).find())
+			throw new IllegalArgumentException("The " + name + " template '" + template + "' is no address relative to the base");
 
-		public Digests {
-			Objects.requireNonNull(manifest, "manifest");
-			if (manifest.isBlank() || manifest.startsWith("/") || URI.create(manifest).isAbsolute())
-				throw new IllegalArgumentException("'" + manifest + "' is no address relative to the base");
+		Set<String> found = new HashSet<>();
+		Matcher matcher = PLACEHOLDER.matcher(template);
+		while (matcher.find()) {
+			if (!allowed.contains(matcher.group(1)))
+				throw new IllegalArgumentException("The " + name + " template '" + template + "' holds {" + matcher.group(1)
+						+ "}; it may hold " + allowed.stream().sorted().map(p -> "{" + p + "}").toList());
+			found.add(matcher.group(1));
 		}
+		String rest = PLACEHOLDER.matcher(template).replaceAll("");
+		if (rest.contains("{") || rest.contains("}"))
+			throw new IllegalArgumentException("The " + name + " template '" + template + "' holds a lone brace");
+		return found;
+	}
 
-		@Override
-		public @NotNull String bundle(@NotNull String product, @NotNull Locale locale, @NotNull String hash) throws IOException {
-			if (!SHA_256.matcher(hash).matches()) throw new IOException("The manifest's hash '" + hash + "' is no SHA-256");
-			return "sha256-" + hash + "/" + locale.toLanguageTag() + ".json";
-		}
+	private static String fill(String template, String product, String locale, String hash) {
+		return PLACEHOLDER.matcher(template).replaceAll(match -> Matcher.quoteReplacement(switch (match.group(1)) {
+			case "product" -> product;
+			case "locale" -> locale;
+			default -> hash;
+		}));
 	}
 }

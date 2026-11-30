@@ -115,14 +115,14 @@ A bundle holds only the messages of its own locale; falling back happens in the 
 
 ## Reading bundles
 
-A product is configured with the address of the bundles, its product name, the locales it enables and optionally the key prefixes it keeps. The bundles are published in one of two layouts below that address:
+A product is configured with the address of the bundles, its product name, the locales it enables and optionally the key prefixes it keeps. Below that address the manifest and the bundles are found by two address templates, which default to the folder the CI writes:
 
-| Layout | Manifest | Bundle |
+| Template | Default | Placeholders |
 | --- | --- | --- |
-| By path, the default | `manifest.json` | `<product>/<locale>.json`, the folder the CI writes |
-| By digest | a name of its own, such as `@manifest`, which may answer with a redirect | `sha256-<hash>/<locale>.json`, where `<hash>` is the bundle's hash in the manifest |
+| Manifest | `manifest.json` | `{product}` |
+| Bundle | `{product}/{locale}.json` | `{product}`, `{locale}` (the locale tag) and `{hash}` (the bundle's hash in the manifest); at least `{locale}` or `{hash}` |
 
-The layout by digest suits a file depot that serves files only by their digest and gives the manifest a moving name. A reader that uses it refuses a hash that is not 64 lowercase hex digits instead of asking for it. Either way the product:
+Other templates suit a server that publishes the same files at other addresses, such as one that keeps files by their content (`by-hash/{hash}/{locale}.json`) and gives the manifest a name that redirects to its current version. Templates are relative to the address, and a reader refuses an unknown placeholder or a lone brace. A reader whose bundle template holds `{hash}` refuses a hash that is not 64 lowercase hex digits instead of asking for it. Either way the product:
 
 1. reads the manifest;
 2. wants the bundles of its enabled locales, of each one's base language (`pt` for `pt-BR`), of the default locale and of the root locale (`und`), where the manifest has them;

@@ -35,14 +35,14 @@ import java.util.concurrent.TimeUnit;
  * and the base language of each locale. A bundle is downloaded again only when its hash in the manifest changed,
  * and its bytes must match that hash. When watched, the source polls the manifest and reports a change when its revision changes.</p>
  *
- * <p>Those are the addresses of the default {@link BundleLayout#paths()}; a file depot that serves bundles by their
- * digest is read with {@link BundleLayout#digests(String)}.</p>
+ * <p>Those are the addresses of the default {@link BundleLayout#standard()}; a server that publishes them at other
+ * addresses is read with {@link BundleLayout#of(String, String)}.</p>
  *
  * <p>With a cache folder, the source keeps the last bundles on disk and starts from them when the server cannot
  * be reached.</p>
  *
  * <pre>{@code
- * HttpSource bundles = HttpSource.builder(URI.create("https://translations.oraylen.com/bundles/"))
+ * HttpSource bundles = HttpSource.builder(URI.create("https://translations.example.org/bundles/"))
  *         .product("intercept")
  *         .prefixes("game", "realm.vanilla")
  *         .locales(Set.of(Locale.ENGLISH, Locale.forLanguageTag("ru")))
@@ -88,7 +88,7 @@ public final class HttpSource implements Source {
 	 * Starts building a source.
 	 *
 	 * @param base the address the manifest and the bundles are under, such as
-	 *             {@code https://translations.oraylen.com/bundles/}
+	 *             {@code https://translations.example.org/bundles/}
 	 * @return a new builder
 	 */
 	public static @NotNull Builder builder(@NotNull URI base) {
@@ -105,7 +105,7 @@ public final class HttpSource implements Source {
 		synchronized (lock) {
 			Manifest current;
 			try {
-				current = Manifest.read(get(layout.manifest()));
+				current = Manifest.read(get(layout.manifest(product)));
 			} catch (IOException exception) {
 				if (manifest == null && cache != null && Files.exists(cache.resolve("manifest.json"))) {
 					LOGGER.log(System.Logger.Level.WARNING, "Cannot reach " + base + ", starting from the cached bundles: " + exception.getMessage());
@@ -159,7 +159,7 @@ public final class HttpSource implements Source {
 
 		poller.scheduleWithFixedDelay(() -> {
 			try {
-				Manifest current = Manifest.read(get(layout.manifest()));
+				Manifest current = Manifest.read(get(layout.manifest(product)));
 				String known;
 				synchronized (lock) {
 					known = manifest != null ? manifest.getRevision() : null;
@@ -272,7 +272,7 @@ public final class HttpSource implements Source {
 		private String product;
 		private final List<KeyPrefix> prefixes = new ArrayList<>();
 		private Set<Locale> locales;
-		private BundleLayout layout = BundleLayout.paths();
+		private BundleLayout layout = BundleLayout.standard();
 		private Duration interval = Duration.ofMinutes(5);
 		private Duration timeout = Duration.ofSeconds(15);
 		private Path cache;
@@ -322,9 +322,9 @@ public final class HttpSource implements Source {
 
 		/**
 		 * Sets where the manifest and the bundles are below the base address. Defaults to
-		 * {@link BundleLayout#paths()}: {@code manifest.json} and {@code <product>/<locale>.json}.
+		 * {@link BundleLayout#standard()}: {@code manifest.json} and {@code {product}/{locale}.json}.
 		 *
-		 * @param layout the layout, such as {@code BundleLayout.digests("@manifest")} for a file depot
+		 * @param layout the layout, such as {@code BundleLayout.of("current", "by-hash/{hash}/{locale}.json")}
 		 * @return this builder
 		 */
 		public @NotNull Builder layout(@NotNull BundleLayout layout) {
