@@ -105,6 +105,20 @@ HttpSource bundles = HttpSource.builder(URI.create("https://files.example.org/tr
 
 The manifest is then read at `current` below the base, following a redirect, and each bundle at `by-hash/<hash>/<locale>.json` with the hash the manifest lists for it. The manifest template may hold `{product}`; the bundle template may hold `{product}`, `{locale}` and `{hash}`, and holds at least `{locale}` or `{hash}`. Bundles are checked against the manifest's hash and polled as before, and the cache keeps the same files whatever the templates.
 
+## A network's texts first
+
+An instance can take another's texts before its own catalog, such as a network's that a translations plugin holds in another class loader. Give it an `Authority`, which the text format provides:
+
+```java
+Semantica semantica = Semantica.builder()
+        .syntax(new IcuSyntax())
+        .layer(Layer.of(ClasspathSource.of(CommandMessages.class, configura), Layer.DEFAULTS))
+        .authority(AdventureAuthority.global())
+        .build();
+```
+
+The authority is asked first for each message the instance resolves, for each reference (`{@key}`, with the values it is passed) and for each nested message, in the locale asked for first; it follows its own fallbacks. What it answers is filled in at that place as one value, and the instance's catalog answers every key it does not have, so a plugin's own texts stay the fallback. Contents written in configs are resolved the same way: an administrator's own words stay theirs, and their references take the network's text. Semantica's Adventure format answers with the authority of Adventure's `GlobalTranslator`; see [Adventure](../adventure/index.md#the-authority). The authority's own instance has none.
+
 ## Layers of plugins
 
 A product that loads add-ons of its own can give each add-on an owned layer, removed with the add-on:

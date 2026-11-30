@@ -39,7 +39,13 @@ final class AuthorityLookup {
 		return found != null && found.canTranslate(key, locale);
 	}
 
-	private @Nullable Translator find(Translator self) {
+	/**
+	 * Returns the authority, if any, other than {@code self}.
+	 *
+	 * @param self the translator asking, or {@code null} when no translator asks
+	 * @return the authority, or {@code null}
+	 */
+	@Nullable Translator find(@Nullable Translator self) {
 		long now = System.nanoTime();
 		if (checked && now - checkedAt < intervalNanos) return authority;
 

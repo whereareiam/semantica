@@ -1,6 +1,7 @@
 package me.whereareiam.semantica.common.resolution;
 
 import lombok.RequiredArgsConstructor;
+import me.whereareiam.semantica.Authority;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.catalog.Catalog;
@@ -32,6 +33,9 @@ import java.util.function.Consumer;
  * <p>A message that goes deeper than the depth limit or grows past the size limit is given up on in that
  * locale, reported, and the next locale of the chain is tried; when none is left, the key is shown.</p>
  *
+ * <p>An {@link Authority} is asked first for a message, each reference and each nested message, in the locale asked
+ * for first; what it answers is filled in as one value, and the catalog answers every key it does not have.</p>
+ *
  * <p>A message of the root locale is the same in every language: its references and nested texts follow the
  * chain of the locale asked for, as every message's do, and its numbers, dates and plural forms follow the
  * locale asked for first.</p>
@@ -59,6 +63,11 @@ public final class MessageResolver {
 	private final int maxLength;
 
 	/**
+	 * Translations that win over the catalog, such as a network's.
+	 */
+	private final Authority authority;
+
+	/**
 	 * Resolves a message.
 	 *
 	 * @param catalog the catalog to take messages from
@@ -73,6 +82,10 @@ public final class MessageResolver {
 			@NotNull List<Locale> chain,
 			@NotNull Consumer<Issue> issues
 	) {
+		Value answered = authority.answer(message, chain.getFirst());
+		if (answered != null)
+			return new ResolvedMessage(message.getKey(), chain.getFirst(), List.of(answer(message.getKey(), answered)), true);
+
 		boolean found = false;
 		for (Locale locale : chain) {
 			Optional<Catalog.Entry> entry = catalog.entry(locale, message.getKey());
@@ -125,6 +138,11 @@ public final class MessageResolver {
 			issues.accept(issue(exceeded.kind, source, entry, exceeded.getMessage()));
 			return new ResolvedMessage(source, Locale.ROOT, List.of(new ResolvedMessage.Literal(source)), false);
 		}
+	}
+
+	// The authority's text at one place: a value the format renders as it is.
+	private static ResolvedMessage.Filled answer(String key, Value value) {
+		return new ResolvedMessage.Filled(key, value, null, ParsedMessage.Argument.Format.NONE, null);
 	}
 
 	private static Issue issue(Issue.Kind kind, String key, Catalog.Entry entry, String detail) {
@@ -228,6 +246,8 @@ public final class MessageResolver {
 		}
 
 		private void nested(Catalog.Entry entry, Message nested, int depth) {
+			if (answered(nested)) return;
+
 			for (Locale locale : chain) {
 				Optional<Catalog.Entry> target = catalog.entry(locale, nested.getKey());
 				if (target.isEmpty()) continue;
@@ -271,16 +291,17 @@ public final class MessageResolver {
 		}
 
 		private void reference(Catalog.Entry entry, Reference reference, Map<String, Value> values, int depth) {
+			Map<String, Value> passed = new HashMap<>(values);
+			reference.renames().forEach((name, from) -> {
+				Value value = values.get(from);
+				if (value != null) passed.put(name, value);
+				else passed.remove(name);
+			});
+			if (answered(Message.of(reference.key()).with(passed))) return;
+
 			for (Locale locale : chain) {
 				Optional<Catalog.Entry> target = catalog.entry(locale, reference.key());
 				if (target.isEmpty()) continue;
-
-				Map<String, Value> passed = new HashMap<>(values);
-				reference.renames().forEach((name, from) -> {
-					Value value = values.get(from);
-					if (value != null) passed.put(name, value);
-					else passed.remove(name);
-				});
 
 				if (depth + 1 > maxDepth)
 					throw new LimitExceeded(Issue.Kind.DEPTH_LIMIT, "References and nested texts go deeper than " + maxDepth);
@@ -290,6 +311,18 @@ public final class MessageResolver {
 
 			report(Issue.Kind.MISSING_REFERENCE, entry, "No locale of " + chain + " has '" + reference.key() + "'");
 			append("{@" + reference.key() + "}");
+		}
+
+		// Fills in the authority's text of a message, when it has one.
+		private boolean answered(Message message) {
+			Value value = authority.answer(message, chain.getFirst());
+			if (value == null) return false;
+
+			flush();
+			ResolvedMessage.Filled part = answer(message.getKey(), value);
+			grow(part.text().length());
+			parts.add(part);
+			return true;
 		}
 
 		/**
