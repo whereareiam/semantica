@@ -7,6 +7,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.JarURLConnection;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
@@ -22,8 +23,9 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * The default texts a jar carries: the files the {@code semantica-processor} writes for its {@code @Messages}
@@ -78,37 +80,24 @@ public final class ClasspathSource implements Source {
 	public @NotNull Content load() throws IOException {
 		TranslationFiles files = new TranslationFiles(getName(), "", Collections.emptySet(), treeReader);
 		String resource = owner.getName().replace('.', '/') + ".class";
-		URI location = location(resource);
+		URL url = owner.getResource("/" + resource);
+		if (url == null) throw new IOException("Cannot find where " + owner.getName() + " was loaded from");
 
-		if (location.getScheme().equals("jar")) loadJar(files, jarPath(location, resource));
-		else loadFolder(files, root(location, resource).resolve(FOLDER));
+		if (url.getProtocol().equals("jar")) loadJar(files, url);
+		else loadFolder(files, root(location(url), resource).resolve(FOLDER));
 
 		return files.build();
 	}
 
 	/**
-	 * Returns where the owner's class file was loaded from, such as {@code jar:file:/plugins/x.jar!/a/B.class},
-	 * {@code file:/build/classes/java/main/a/B.class}, or a mod loader's own file system, such as NeoForge's
-	 * {@code union:}.
+	 * Returns where the owner's class file was loaded from, such as {@code file:/build/classes/java/main/a/B.class}, or
+	 * a mod loader's own file system, such as NeoForge's {@code union:}.
 	 */
-	private URI location(String resource) throws IOException {
-		URL url = owner.getResource("/" + resource);
-		if (url == null) throw new IOException("Cannot find where " + owner.getName() + " was loaded from");
-
+	private static URI location(URL url) throws IOException {
 		try {
 			return url.toURI();
 		} catch (URISyntaxException exception) {
 			throw new IOException("Cannot read " + url, exception);
-		}
-	}
-
-	private static Path jarPath(URI location, String resource) throws IOException {
-		String inner = location.getRawSchemeSpecificPart();
-		String jar = inner.substring(0, inner.length() - ("!/" + resource).length());
-		try {
-			return Path.of(new URI(jar));
-		} catch (URISyntaxException exception) {
-			throw new IOException("Cannot read " + location, exception);
 		}
 	}
 
@@ -128,14 +117,19 @@ public final class ClasspathSource implements Source {
 		return root;
 	}
 
-	private void loadJar(TranslationFiles files, Path jar) throws IOException {
-		try (ZipFile zip = new ZipFile(jar.toFile())) {
-			List<? extends ZipEntry> entries = zip.stream()
+	// The jar is opened through the class's own jar: URL, so a jar that is no file of its own works too, such as one
+	// nested in a Spring Boot jar (jar:nested:/app.jar/!BOOT-INF/lib/x.jar!/...).
+	private void loadJar(TranslationFiles files, URL url) throws IOException {
+		JarURLConnection connection = (JarURLConnection) url.openConnection();
+		connection.setUseCaches(false);
+
+		try (JarFile jar = connection.getJarFile()) {
+			List<JarEntry> entries = jar.stream()
 					.filter(entry -> !entry.isDirectory() && entry.getName().startsWith(FOLDER))
 					.sorted(Comparator.comparing(ZipEntry::getName))
 					.toList();
 
-			for (ZipEntry entry : entries) read(files, entry.getName().substring(FOLDER.length()), () -> zip.getInputStream(entry));
+			for (JarEntry entry : entries) read(files, entry.getName().substring(FOLDER.length()), () -> jar.getInputStream(entry));
 		}
 	}
 

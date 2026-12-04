@@ -102,7 +102,7 @@ Semantica semantica = Semantica.builder()
         .build();
 ```
 
-It reads the files of the jar, or the folder of classes, that holds the class given, and of nothing else on its class loader, so an add-on's source never reads its host's files. See [Layers and sources](../layers/index.md).
+It reads the files of the jar, or the folder of classes, that holds the class given, a jar nested in another one included (a Spring Boot application's), and of nothing else on its class loader, so an add-on's source never reads its host's files. See [Layers and sources](../layers/index.md).
 
 The default locale is `en`; the processor option `semantica.locale` names another, and the Gradle plugin sets it from `semantica { locale }` and exports the files for translators; see [Exporting defaults](../gradle/index.md).
 
