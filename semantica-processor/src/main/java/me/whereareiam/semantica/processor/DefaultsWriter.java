@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 import me.whereareiam.semantica.processor.MessageGroup.GroupMethod;
 import me.whereareiam.semantica.processor.MessageGroup.Member;
 import me.whereareiam.semantica.processor.MessageGroup.MessageMethod;
+import me.whereareiam.semantica.processor.MessageGroup.OpenGroupMethod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +13,7 @@ import java.util.List;
 /**
  * Writes the defaults of a {@code @Messages} interface as the JSON file a {@code FileSource} or a
  * {@code ClasspathSource} reads: each method under its key segment, a group as an object, a message of several lines
- * as a list. Methods with a segment parameter have no default and are left out.
+ * as a list. Methods with a segment parameter, and groups a segment opens, have no default and are left out.
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class DefaultsWriter {
@@ -43,6 +44,8 @@ final class DefaultsWriter {
 		List<String> fields = new ArrayList<>();
 		String inner = indent + "  ";
 		for (Member member : group.getMethods()) {
+			if (member instanceof OpenGroupMethod) continue;
+
 			StringBuilder field = new StringBuilder(inner).append(string(member.segment())).append(": ");
 			switch (member) {
 				case MessageMethod message -> {
@@ -50,6 +53,8 @@ final class DefaultsWriter {
 					lines(field, message.lines(), inner);
 				}
 				case GroupMethod nested -> object(field, nested.group(), inner);
+				case OpenGroupMethod ignored -> {
+				}
 			}
 			fields.add(field.toString());
 		}

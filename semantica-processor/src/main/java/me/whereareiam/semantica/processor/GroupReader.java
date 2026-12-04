@@ -7,6 +7,7 @@ import me.whereareiam.semantica.declaration.Segment;
 import me.whereareiam.semantica.processor.MessageGroup.GroupMethod;
 import me.whereareiam.semantica.processor.MessageGroup.Member;
 import me.whereareiam.semantica.processor.MessageGroup.MessageMethod;
+import me.whereareiam.semantica.processor.MessageGroup.OpenGroupMethod;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -21,13 +22,11 @@ import java.util.Optional;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.ElementKind;
 import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
-import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Types;
 
 /**
@@ -42,6 +41,7 @@ final class GroupReader {
 	private final TypeMirror string;
 	private final TypeMirror keySegment;
 	private final ValueKinds kinds;
+	private final InterfaceMethods methods;
 	private final Deque<TypeElement> path = new ArrayDeque<>();
 
 	GroupReader(ProcessingEnvironment environment, Report report) {
@@ -51,6 +51,7 @@ final class GroupReader {
 		this.string = environment.getElementUtils().getTypeElement(String.class.getName()).asType();
 		this.keySegment = environment.getElementUtils().getTypeElement(KeySegment.class.getName()).asType();
 		this.kinds = new ValueKinds(environment);
+		this.methods = new InterfaceMethods(types);
 	}
 
 	/**
@@ -61,11 +62,15 @@ final class GroupReader {
 	 * @return the group; methods with errors are left out
 	 */
 	MessageGroup read(TypeElement type, String prefix) {
+		return read(type, prefix, false);
+	}
+
+	private MessageGroup read(TypeElement type, String prefix, boolean open) {
 		path.push(type);
 		List<Member> members = new ArrayList<>();
 		Map<String, ExecutableElement> segments = new HashMap<>();
 
-		for (ExecutableElement method : methods(type)) {
+		for (ExecutableElement method : methods.of(type)) {
 			String segment = Keys.segment(method.getSimpleName().toString());
 			ExecutableElement previous = segments.putIfAbsent(segment, method);
 			if (previous != null) {
@@ -73,22 +78,22 @@ final class GroupReader {
 				continue;
 			}
 
-			member(method, prefix, segment).ifPresent(members::add);
+			member(method, prefix, segment, open).ifPresent(members::add);
 		}
 
 		path.pop();
-		return new MessageGroup(type, prefix, List.copyOf(members));
+		return new MessageGroup(type, prefix, List.copyOf(members), open);
 	}
 
-	private Optional<Member> member(ExecutableElement method, String prefix, String segment) {
+	private Optional<Member> member(ExecutableElement method, String prefix, String segment, boolean open) {
 		if (!method.getTypeParameters().isEmpty()) {
 			report.error(method, "A message method takes no type parameters");
 			return Optional.empty();
 		}
 
 		TypeMirror returned = method.getReturnType();
-		if (types.isSameType(returned, message)) return message(method, prefix, segment);
-		if (group(returned) != null) return group(method, prefix, segment);
+		if (types.isSameType(returned, message)) return open ? openMessage(method, prefix, segment) : message(method, prefix, segment);
+		if (group(returned) != null) return group(method, prefix, segment, open);
 
 		report.error(method, "Returns neither a Message nor an interface of more messages");
 		return Optional.empty();
@@ -108,6 +113,22 @@ final class GroupReader {
 
 		if (keyed.isEmpty()) return withDefault(method, segment, key, declared);
 		return withSegment(method, segment, key, keyed.getFirst(), declared);
+	}
+
+	// A message below a segment: its text comes from whoever names the segment, so it has no default and no segment.
+	private Optional<Member> openMessage(ExecutableElement method, String prefix, String segment) {
+		String key = prefix + "." + segment;
+		if (method.getAnnotation(Default.class) != null) {
+			report.error(method, "A message below a @Segment has no @Default; its text comes from whoever defines the segments");
+			return Optional.empty();
+		}
+
+		if (method.getParameters().stream().anyMatch(parameter -> parameter.getAnnotation(Segment.class) != null)) {
+			report.error(method, "A message below a @Segment takes no segment of its own");
+			return Optional.empty();
+		}
+
+		return values(method, null).map(values -> new MessageMethod(method, segment, key, List.of(), null, values));
 	}
 
 	private Optional<Member> withDefault(ExecutableElement method, String segment, String key, Default declared) {
@@ -162,12 +183,9 @@ final class GroupReader {
 		return valid ? Optional.of(Collections.unmodifiableMap(values)) : Optional.empty();
 	}
 
-	private Optional<Member> group(ExecutableElement method, String prefix, String segment) {
+	private Optional<Member> group(ExecutableElement method, String prefix, String segment, boolean open) {
 		TypeElement type = group(method.getReturnType());
-		if (!method.getParameters().isEmpty()) {
-			report.error(method, "A method that returns a group takes no parameters");
-			return Optional.empty();
-		}
+		if (!method.getParameters().isEmpty()) return openGroup(method, prefix, segment, type, open);
 
 		if (path.contains(type)) {
 			report.error(method, "The group " + type.getSimpleName() + " contains itself");
@@ -179,7 +197,40 @@ final class GroupReader {
 			return Optional.empty();
 		}
 
-		return Optional.of(new GroupMethod(method, segment, read(type, prefix + "." + segment)));
+		return Optional.of(new GroupMethod(method, segment, read(type, prefix + "." + segment, open)));
+	}
+
+	// A group opened by its one parameter, a @Segment: its keys are the segment's, relative until the code runs.
+	private Optional<Member> openGroup(ExecutableElement method, String prefix, String segment, TypeElement type, boolean open) {
+		List<? extends VariableElement> parameters = method.getParameters();
+		VariableElement keyed = parameters.getFirst();
+		if (parameters.size() != 1 || keyed.getAnnotation(Segment.class) == null) {
+			report.error(method, "A method that returns a group takes no parameters, or one @Segment that opens the group");
+			return Optional.empty();
+		}
+
+		if (open) {
+			report.error(method, "A group below a @Segment opens no segment of its own");
+			return Optional.empty();
+		}
+
+		if (method.getAnnotation(Default.class) != null) {
+			report.error(method, "A group has no @Default; its texts come from whoever defines the segments");
+			return Optional.empty();
+		}
+
+		TypeMirror segmentType = keyed.asType();
+		if (!types.isSameType(segmentType, string) && !types.isAssignable(segmentType, keySegment)) {
+			report.error(keyed, "A @Segment parameter is a String or a KeySegment");
+			return Optional.empty();
+		}
+
+		if (path.contains(type)) {
+			report.error(method, "The group " + type.getSimpleName() + " contains itself");
+			return Optional.empty();
+		}
+
+		return Optional.of(new OpenGroupMethod(method, segment, prefix, keyed, read(type, "", true)));
 	}
 
 	private TypeElement group(TypeMirror type) {
@@ -190,39 +241,5 @@ final class GroupReader {
 		boolean plain = declared.getTypeArguments().isEmpty();
 
 		return element.getKind() == ElementKind.INTERFACE && plain ? element : null;
-	}
-
-	/**
-	 * Returns the abstract methods of an interface, its own first in the order written, then those of the interfaces
-	 * it extends that it does not declare again.
-	 */
-	private List<ExecutableElement> methods(TypeElement type) {
-		List<ExecutableElement> methods = new ArrayList<>();
-		collect(type, methods);
-
-		return methods;
-	}
-
-	private void collect(TypeElement type, List<ExecutableElement> methods) {
-		for (ExecutableElement method : ElementFilter.methodsIn(type.getEnclosedElements())) {
-			if (!method.getModifiers().contains(Modifier.ABSTRACT)) continue;
-			if (methods.stream().noneMatch(known -> sameSignature(known, method))) methods.add(method);
-		}
-
-		for (TypeMirror parent : type.getInterfaces())
-			collect((TypeElement) types.asElement(parent), methods);
-	}
-
-	private boolean sameSignature(ExecutableElement left, ExecutableElement right) {
-		if (!left.getSimpleName().equals(right.getSimpleName())) return false;
-		if (left.getParameters().size() != right.getParameters().size()) return false;
-
-		for (int index = 0; index < left.getParameters().size(); index++) {
-			TypeMirror leftType = types.erasure(left.getParameters().get(index).asType());
-			TypeMirror rightType = types.erasure(right.getParameters().get(index).asType());
-			if (!types.isSameType(leftType, rightType)) return false;
-		}
-
-		return true;
 	}
 }

@@ -33,9 +33,15 @@ final class MessageGroup {
 	private final List<Member> methods;
 
 	/**
+	 * Whether it lies below a segment: its prefix and its keys are then relative, such as {@code .name}, to the prefix
+	 * its segment gives it when the code runs.
+	 */
+	private final boolean open;
+
+	/**
 	 * A method of a group.
 	 */
-	sealed interface Member permits MessageMethod, GroupMethod {
+	sealed interface Member permits MessageMethod, GroupMethod, OpenGroupMethod {
 		/**
 		 * Returns the method.
 		 *
@@ -79,5 +85,18 @@ final class MessageGroup {
 	 * @param group   the group
 	 */
 	record GroupMethod(ExecutableElement method, String segment, MessageGroup group) implements Member {
+	}
+
+	/**
+	 * A method whose {@code @Segment} parameter opens a group: the segment takes the method's place in the key, and the
+	 * group's keys follow it, such as {@code interests.topics.<id>.name}.
+	 *
+	 * @param method  the method
+	 * @param segment its name in kebab case, which is no part of a key
+	 * @param key     the key before the segment, such as {@code interests.topics}
+	 * @param keyed   the parameter that is the segment
+	 * @param group   the group, open
+	 */
+	record OpenGroupMethod(ExecutableElement method, String segment, String key, VariableElement keyed, MessageGroup group) implements Member {
 	}
 }
