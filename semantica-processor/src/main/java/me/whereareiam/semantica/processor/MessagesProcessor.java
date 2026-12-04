@@ -5,6 +5,7 @@ import me.whereareiam.semantica.declaration.Messages;
 import me.whereareiam.semantica.message.ParsedMessage;
 import me.whereareiam.semantica.processor.MessageGroup.GroupMethod;
 import me.whereareiam.semantica.processor.MessageGroup.MessageMethod;
+import me.whereareiam.semantica.processor.MessageGroup.OpenGroupMethod;
 
 import java.io.IOException;
 import java.io.Writer;
@@ -127,6 +128,7 @@ public final class MessagesProcessor extends AbstractProcessor {
 					if (parsed != null) references.add(new Referencing(message, parsed.references()));
 				}
 				case GroupMethod nested -> check(nested.group());
+				case OpenGroupMethod opened -> openKeys.add(opened.key());
 			}
 		}
 	}

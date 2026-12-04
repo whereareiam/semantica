@@ -139,6 +139,63 @@ class MessagesProcessorTest {
 	}
 
 	@Test
+	void opensAGroupWithASegmentThatTakesTheMethodsPlace() throws IOException {
+		Compilation compilation = compile(messages("""
+				Product product(@Segment String id);
+
+				@Default("Also see {@shop.yui.name}")
+				Message hint();
+
+				interface Product {
+					Message name();
+
+					Message description(String reader);
+
+					Links links();
+				}
+
+				interface Links {
+					Message site();
+				}
+				"""));
+
+		assertTrue(compilation.success(), compilation.errors());
+		String source = compilation.file("com/example/GeneratedDeclared.java");
+		assertTrue(source.contains("return new Group0(\"shop.\" + id);"), source);
+		assertTrue(source.contains("Message.of(prefix + \".name\")"), source);
+		assertTrue(source.contains("Message.of(prefix + \".description\")\n\t\t\t\t\t.with(\"reader\""), source);
+		assertTrue(source.contains("this.links = new Group1(prefix);"), source);
+		assertTrue(source.contains("Message.of(prefix + \".links.site\")"), source);
+		assertEquals("{\n  \"hint\": \"Also see {@shop.yui.name}\"\n}\n", compilation.file("META-INF/semantica/en/shop.json"));
+	}
+
+	@Test
+	void failsOnMisplacedDeclarationsBelowASegment() throws IOException {
+		Compilation compilation = compile(messages("""
+				Product product(@Segment String id);
+
+				Product twice(@Segment String id, String other);
+
+				Product plain(String id);
+
+				interface Product {
+					@Default("Socialismus")
+					Message name();
+
+					Message denied(@Segment String reason);
+
+					Product inner(@Segment String id);
+				}
+				"""));
+
+		assertFalse(compilation.success());
+		assertTrue(compilation.errors().contains("A message below a @Segment has no @Default"), compilation.errors());
+		assertTrue(compilation.errors().contains("A message below a @Segment takes no segment of its own"), compilation.errors());
+		assertTrue(compilation.errors().contains("A group below a @Segment opens no segment of its own"), compilation.errors());
+		assertTrue(compilation.errors().contains("takes no parameters, or one @Segment that opens the group"), compilation.errors());
+	}
+
+	@Test
 	void failsOnAnArgumentWithoutParameter() throws IOException {
 		Compilation compilation = compile(messages("@Default(\"Bought {item}\") Message bought(String name);"));
 

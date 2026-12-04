@@ -130,3 +130,31 @@ public enum ConditionReason implements KeySegment {
 ```
 
 The parameter is a `String` or a `KeySegment`. Such a method has no `@Default`: the text of each segment comes from whoever defines the reason, such as a module's own files. A reference to a key below it, such as `{@conditions.denied.cooldown}`, is not checked by the processor.
+
+When each member of the set has several texts, such as a product with a name and a description, a `@Segment` can open a group instead: the method returns an interface, takes the segment as its only parameter, and the segment takes the method's place in the key.
+
+```java
+@Messages("shop.products")
+public interface ProductMessages {
+    ProductTexts product(@Segment String id);   // shop.products.<id>
+}
+
+public interface ProductTexts {
+    Message name();                              // shop.products.<id>.name
+    Message description(String reader);          // shop.products.<id>.description, its argument {reader}
+}
+```
+
+```java
+messages.product("socialismus").name();   // Message.of("shop.products.socialismus.name")
+```
+
+A server's file then keeps each member's texts together:
+
+```yaml
+socialismus:
+  name: "Socialismus"
+  description: "A plugin made by players, for {reader}"
+```
+
+The messages below such a segment have no `@Default` and take no segment of their own, and a group below it opens none; groups without a segment may nest inside it. The processor writes no default file for them, and leaves references below them, such as `{@shop.products.yui.name}`, to the catalog's check.
