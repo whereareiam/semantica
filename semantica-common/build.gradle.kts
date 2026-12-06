@@ -1,5 +1,6 @@
 plugins {
     id("module-java")
+    id("module-icu")
     id("packaging-publication")
 }
 

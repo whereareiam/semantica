@@ -12,6 +12,8 @@ lombok = "1.18.42"
 configura = "2.1.0"
 jackson = "2.20.0"
 icu4j = "79.1"
+# The oldest ICU4J Semantica supports: Minecraft 1.21.1 holds its game to 73.2 (module-icu tests on it)
+icu4j-oldest = "73.2"
 adventure-v4 = "4.25.0"
 adventure-v5 = "5.2.0"
 annotations = "26.0.1"
