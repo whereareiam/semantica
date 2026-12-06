@@ -20,6 +20,10 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -190,6 +194,33 @@ class SemanticaTest {
 		assertEquals("November 8, 2026", semantica.resolve(Message.of("day").with("when", clock.instant()), EN).plain());
 		assertEquals("3 hours ago",
 				semantica.resolve(Message.of("ago").with("when", clock.instant().minusSeconds(3 * 3600)), EN).plain());
+	}
+
+	@Test
+	void numbersAndDatesAreFormattedRightFromManyThreadsAtOnce() throws Exception {
+		Semantica semantica = builder()
+				.clock(Clock.fixed(Instant.parse("2026-11-08T12:00:00Z"), ZoneOffset.UTC))
+				.layer(Layer.of(new MemorySource("m")
+						.put(EN, "amount", "{amount, number}")
+						.put(EN, "at", "{when, time, short}")))
+				.build();
+		Instant noon = Instant.parse("2026-11-08T12:00:00Z");
+		List<String> expected = new ArrayList<>();
+		List<Callable<String>> lookups = new ArrayList<>();
+		for (int i = 0; i < 2000; i++) {
+			int amount = i;
+			Instant when = i % 2 == 0 ? noon : noon.plusSeconds(2 * 3600);
+			expected.add(String.format(Locale.ENGLISH, "%,d", amount) + " " + (i % 2 == 0 ? "12:00\u202fPM" : "2:00\u202fPM"));
+			lookups.add(() -> semantica.resolve(Message.of("amount").with("amount", amount), EN).plain() + " "
+					+ semantica.resolve(Message.of("at").with("when", when), EN).plain());
+		}
+
+		List<String> formatted = new ArrayList<>();
+		try (ExecutorService threads = Executors.newFixedThreadPool(16)) {
+			for (Future<String> lookup : threads.invokeAll(lookups)) formatted.add(lookup.get());
+		}
+
+		assertEquals(expected, formatted, "each lookup gets its own number and its own time, whichever thread runs it");
 	}
 
 	@Test

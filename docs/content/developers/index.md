@@ -40,7 +40,7 @@ dependencies {
 }
 ```
 
-`semantica-common` brings ICU4J for CLDR's plural rules and formats; `source-file` brings Configura 2.1.0. Adventure comes from the server.
+`semantica-common` brings ICU4J for CLDR's plural rules and formats, and works on ICU4J 73.2 and newer, so a platform may hold its own (Minecraft 1.21.1 holds its game to 73.2); `source-file` brings Configura 2.1.0. Adventure comes from the server.
 
 ## The languages folder
 
