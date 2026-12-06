@@ -10,7 +10,7 @@ Tests mirror the class they cover, in the same package.
 | `semantica-testing` `ConformanceTest` | Every case of the [translation format](../../format/conformance/index.md), against `Semantica` and `IcuSyntax`. A change to the format starts here. |
 | `syntax-icu` `IcuSyntaxTest` | The parsed tree, quoting and syntax errors. |
 | `semantica-api` `LocaleChainTest` | The order of locales. |
-| `semantica-common` `SemanticaTest` | Layers, priorities, owners, watching, failing sources, checks, issue reporting, nested messages, dates. |
+| `semantica-common` `SemanticaTest` | Layers, priorities, owners, watching, failing sources, checks, issue reporting, nested messages, dates, numbers and dates formatted from many threads at once. |
 | `semantica-common` `SemanticaContentTest` | Contents: own text, references in the reader's locale with the content's values, syntax errors, `check`. |
 | `semantica-common` `SemanticaAuthorityTest` | An authority answers a message, a reference with the values it is passed, a nested message and a content's reference first; the catalog answers what it does not have. |
 | `source-file` `FileSourceTest` | Folders, file types, issues, watching. |
@@ -22,5 +22,7 @@ Tests mirror the class they cover, in the same package.
 | `format-adventure-v4` and `-v5` `AdventureRendererTest`, `AdventureTranslatorTest`, `AuthorityLookupTest`, `TextArgumentTest`, `TranslatableMessageTest`, `AdventureAuthorityTest` | Rendering, values never read as MiniMessage, policies, lore, a `Rendering`'s text functions and tags on literal parts only, the tags of each version, named and numbered arguments, keys left to the next source, the authority through Adventure's real `GlobalTranslator`, arguments made by a copy of Semantica in another class loader, a declared message and its nested messages answered by the authority, an instance whose references the `GlobalTranslator`'s authority answers. Each runs against its own Adventure. |
 | `semantica-gradle` `SemanticaPluginTest` | The plugin on a small product with a `@Messages` interface through Gradle TestKit: export, the locale, `check`, a changed default, stale and missing files, a default that fails the compilation. |
 | `semantica-cli` `SemanticaCliTest` | `check` and `bundle` on a repository in a temporary folder. |
+
+`semantica-common` and `semantica-testing` run their tests twice: `test` on the ICU4J Semantica builds against, and `testOldestIcu` on the oldest one it supports (`icu4j-oldest` in the version catalog); `check` runs both.
 
 When behaviour of the format changes, change its page under `docs/content/format/` and its conformance cases in the same pull request; the TypeScript `feature-i18n` runs the same cases.

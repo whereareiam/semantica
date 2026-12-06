@@ -50,7 +50,7 @@ When changing behavior:
 - `semantica-cli`
   `check` and `bundle` for a translations repository's CI; `RepositorySettings` reads `semantica.json` (`products` and `markup` by key prefix, the longest markup prefix wins; `adventure` or `minecraft`, checked by `MinecraftCheck`; `grouping` folders, which add no key segment, and `<folder>/**`, below which file names add none either). Published with a jar of all dependencies (classifier `all`).
 - `build-logic/`
-  `module-java` (group `me.whereareiam.semantica`, Java 21 toolchain, Lombok, JetBrains annotations, JUnit, sources and Javadoc jars), `module-api` (`module-java` plus publication, for `semantica-api`), `packaging-publication` (Maven publication through the toolkit).
+  `module-java` (group `me.whereareiam.semantica`, Java 21 toolchain, Lombok, JetBrains annotations, JUnit, sources and Javadoc jars), `module-api` (`module-java` plus publication, for `semantica-api`), `module-icu` (`testOldestIcu`, the module's tests again on the oldest ICU4J Semantica supports, part of `check`; `semantica-common` and `semantica-testing`), `packaging-publication` (Maven publication through the toolkit).
 - `docs/content/`
   `developers/` (using Semantica), `format/` (the translation format specification), `contributing/`.
 
@@ -98,6 +98,10 @@ When changing behavior:
 ## Dependencies
 
 - Use Java 21-compatible code and APIs.
+- ICU4J: built against the newest (`icu4j`), working on every version from the oldest a platform Semantica serves pins
+  (`icu4j-oldest`, 73.2: Minecraft 1.21.1). `testOldestIcu` (`module-icu`) runs the tests on it, so a call only a newer
+  ICU4J has fails the build. Never `clone()` an ICU format: it returns its own type from ICU4J 74 on, which an older
+  one lacks; a shared format is used under its own lock.
 - Follow the version catalog in `gradle/libs.versions.toml` when adding or changing dependencies.
 - Add dependencies in the narrowest owning module.
 - When a new dependency is required, check the latest available version instead of relying on memory.

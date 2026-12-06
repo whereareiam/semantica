@@ -36,9 +36,10 @@ import java.util.function.Supplier;
 /**
  * Formats values for a locale with ICU4J and chooses plural forms by CLDR's rules.
  *
- * <p>Formats are built once per locale, format and style and copied for each use, since ICU's formats are
- * not safe to share between threads. The cache holds at most a few thousand formats and starts over when
- * it is full.</p>
+ * <p>Formats are built once per locale, format and style, and each is used by one thread at a time, since ICU's
+ * formats are not safe to share between threads. They are never copied: {@code clone()} returns its own type from
+ * ICU4J 74 on, so a copy compiled against a newer ICU4J fails on an older one, and Semantica supports ICU4J 73.2 and
+ * newer. The cache holds at most a few thousand formats and starts over when it is full.</p>
  */
 @RequiredArgsConstructor
 public final class ValueFormatter {
@@ -119,8 +120,10 @@ public final class ValueFormatter {
 		if (style != null && style.startsWith("::"))
 			return NumberFormatter.forSkeleton(style.substring(2).trim()).locale(locale).format(number).toString();
 
-		NumberFormat prototype = cached(numbers, locale.toLanguageTag() + "|" + style, () -> numberFormat(style, ULocale.forLocale(locale)));
-		return ((NumberFormat) prototype.clone()).format(number);
+		NumberFormat shared = cached(numbers, locale.toLanguageTag() + "|" + style, () -> numberFormat(style, ULocale.forLocale(locale)));
+		synchronized (shared) {
+			return shared.format(number);
+		}
 	}
 
 	private static NumberFormat numberFormat(@Nullable String style, ULocale locale) {
@@ -137,12 +140,12 @@ public final class ValueFormatter {
 	private String date(ZonedDateTime time, Format format, @Nullable String style, Locale locale) {
 		if ("relative".equals(style)) return relative(time.toInstant(), locale);
 
-		DateFormat prototype = cached(dates, format + "|" + locale.toLanguageTag() + "|" + style,
+		DateFormat shared = cached(dates, format + "|" + locale.toLanguageTag() + "|" + style,
 				() -> dateFormat(format, style, ULocale.forLocale(locale)));
-		DateFormat copy = (DateFormat) prototype.clone();
-		copy.setTimeZone(TimeZone.getTimeZone(time.getZone().getId()));
-
-		return copy.format(Date.from(time.toInstant()));
+		synchronized (shared) {
+			shared.setTimeZone(TimeZone.getTimeZone(time.getZone().getId()));
+			return shared.format(Date.from(time.toInstant()));
+		}
 	}
 
 	private static DateFormat dateFormat(Format format, @Nullable String style, ULocale locale) {
