@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
@@ -22,6 +23,11 @@ import java.util.function.Function;
  */
 final class TranslationFiles {
 	private static final String[] TREE_EXTENSIONS = {".json", ".yml", ".yaml"};
+
+	/**
+	 * Every extension a translations folder is read in, with its dot.
+	 */
+	static final List<String> EXTENSIONS = List.of(".json", ".yml", ".yaml", ".properties");
 
 	private final String sourceName;
 	private final String keyPrefix;

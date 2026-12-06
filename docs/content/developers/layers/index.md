@@ -49,7 +49,14 @@ FileSource repository = FileSource.builder(dataFolder.resolve("translations"), c
 
 A path ending in `/**` groups everything below its folder, the files' own names included, so those files hold whole keys while the folder itself still adds its segment. With `.grouping("game/client/**")`, `en/game/client/items/blocks.json` holding `"block.create.cogwheel": "Cogwheel"` gives `game.client.block.create.cogwheel`: the tree is named for translators, the keys stay Minecraft's.
 
-The folder holds the plugin's own texts: the plugin writes its English defaults into `languages/en/`, such as through Configura's defaults providers, and administrators change them there or add other languages. Semantica only reads the folder.
+The folder holds the plugin's own texts: administrators change them there or add other languages, and Semantica only reads the folder. So that administrators find every text to change, the plugin writes the defaults its jar declares into the folder where a file is missing, in the format of its Configura, before it builds Semantica:
+
+```java
+ClasspathSource defaults = ClasspathSource.of(CommandMessages.class, configura);
+defaults.writeMissing(dataFolder.resolve("languages"));     // en/commands.json of the jar becomes en/commands.yml
+```
+
+A file the folder has, in any format, is left as it is, so an administrator's texts are never overwritten.
 
 ## The defaults in a jar
 
