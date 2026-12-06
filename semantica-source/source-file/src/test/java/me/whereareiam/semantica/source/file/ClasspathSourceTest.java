@@ -1,6 +1,7 @@
 package me.whereareiam.semantica.source.file;
 
 import me.whereareiam.configura.Configura;
+import me.whereareiam.configura.type.Format;
 import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
@@ -51,6 +52,32 @@ class ClasspathSourceTest {
 		assertEquals("<gold>Shop\n<gray>Open until {closes, time, short}", content.entries(EN).get("shop.title").text());
 		assertEquals("Empty", content.entries(EN).get("shop.cart.empty-label").text());
 		assertEquals("META-INF/semantica/en/shop.json", content.entries(EN).get("shop.title").origin());
+	}
+
+	@Test
+	void writesTheDefaultsAFolderLacks_InTheFormatOfItsConfigura() throws IOException {
+		Configura yaml = Configura.builder().format(Format.YAML).build();
+		Path languages = folder.resolve("languages");
+
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(languages);
+
+		Path written = languages.resolve("en/shop.yml");
+		assertTrue(Files.exists(written), "The defaults were not written");
+		Source.Content read = FileSource.of(languages, yaml).load();
+		assertEquals("<gold>Shop\n<gray>Open until {closes, time, short}", read.entries(EN).get("shop.title").text());
+	}
+
+	@Test
+	void keepsAFileTheFolderHas_InAnyFormat() throws IOException {
+		Configura yaml = Configura.builder().format(Format.YAML).build();
+		Path languages = folder.resolve("languages");
+		Files.createDirectories(languages.resolve("en"));
+		Files.writeString(languages.resolve("en/shop.json"), "{\"title\": \"Mine\"}");
+
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(languages);
+
+		assertEquals("{\"title\": \"Mine\"}", Files.readString(languages.resolve("en/shop.json")));
+		assertTrue(Files.notExists(languages.resolve("en/shop.yml")), "A second file of the same texts was written");
 	}
 
 	@Test

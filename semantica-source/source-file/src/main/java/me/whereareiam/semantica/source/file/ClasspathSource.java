@@ -21,7 +21,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.stream.Stream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -53,11 +52,11 @@ public final class ClasspathSource implements Source {
 	public static final String FOLDER = "META-INF/semantica/";
 
 	private final Class<?> owner;
-	private final Function<InputStream, JsonNode> treeReader;
+	private final Configura configura;
 
 	private ClasspathSource(Class<?> owner, Configura configura) {
 		this.owner = owner;
-		this.treeReader = configura::readNode;
+		this.configura = configura;
 	}
 
 	/**
@@ -78,15 +77,62 @@ public final class ClasspathSource implements Source {
 
 	@Override
 	public @NotNull Content load() throws IOException {
-		TranslationFiles files = new TranslationFiles(getName(), "", Collections.emptySet(), treeReader);
+		TranslationFiles files = new TranslationFiles(getName(), "", Collections.emptySet(), configura::readNode);
+		each((path, stream) -> read(files, path, stream));
+
+		return files.build();
+	}
+
+	/**
+	 * Writes the default files a languages folder lacks into it, in the format of this source's Configura, so an
+	 * administrator finds every text to change: {@code en/commands.json} of the jar becomes {@code en/commands.yml}
+	 * of the folder. A file the folder has, in any format, is left as it is, so an administrator's texts are never
+	 * overwritten; a text the jar adds later stays a default until the administrator writes it.
+	 * <pre>{@code
+	 * ClasspathSource defaults = ClasspathSource.of(CommandMessages.class, configura);
+	 * defaults.writeMissing(dataFolder.resolve("languages"));
+	 * }</pre>
+	 * @param folder the languages folder, created when it does not exist
+	 * @throws IOException when a default cannot be read or a file cannot be written
+	 */
+	public void writeMissing(@NotNull Path folder) throws IOException {
+		Objects.requireNonNull(folder, "folder");
+
+		each((path, stream) -> {
+			if (path.startsWith(".") || path.contains("/.") || path.indexOf('/') < 0) return;
+
+			String name = path.substring(0, path.lastIndexOf('.'));
+			if (written(folder, name)) return;
+
+			Path target = folder.resolve(name + configura.extension());
+			JsonNode texts;
+			try (InputStream input = stream.open()) {
+				texts = configura.readNode(input);
+			}
+
+			Files.createDirectories(target.getParent());
+			configura.writeNode(target, texts);
+		});
+	}
+
+	// Whether the folder has the file in any of the formats a languages folder is read in.
+	private static boolean written(Path folder, String name) {
+		for (String extension : TranslationFiles.EXTENSIONS)
+			if (Files.exists(folder.resolve(name + extension))) return true;
+
+		return false;
+	}
+
+	/**
+	 * Hands each default file to the visitor, by its path below {@value #FOLDER}, such as {@code en/commands.json}.
+	 */
+	private void each(Visitor visitor) throws IOException {
 		String resource = owner.getName().replace('.', '/') + ".class";
 		URL url = owner.getResource("/" + resource);
 		if (url == null) throw new IOException("Cannot find where " + owner.getName() + " was loaded from");
 
-		if (url.getProtocol().equals("jar")) loadJar(files, url);
-		else loadFolder(files, root(location(url), resource).resolve(FOLDER));
-
-		return files.build();
+		if (url.getProtocol().equals("jar")) eachInJar(visitor, url);
+		else eachInFolder(visitor, root(location(url), resource).resolve(FOLDER));
 	}
 
 	/**
@@ -119,7 +165,7 @@ public final class ClasspathSource implements Source {
 
 	// The jar is opened through the class's own jar: URL, so a jar that is no file of its own works too, such as one
 	// nested in a Spring Boot jar (jar:nested:/app.jar/!BOOT-INF/lib/x.jar!/...).
-	private void loadJar(TranslationFiles files, URL url) throws IOException {
+	private void eachInJar(Visitor visitor, URL url) throws IOException {
 		JarURLConnection connection = (JarURLConnection) url.openConnection();
 		connection.setUseCaches(false);
 
@@ -129,11 +175,11 @@ public final class ClasspathSource implements Source {
 					.sorted(Comparator.comparing(ZipEntry::getName))
 					.toList();
 
-			for (JarEntry entry : entries) read(files, entry.getName().substring(FOLDER.length()), () -> jar.getInputStream(entry));
+			for (JarEntry entry : entries) visitor.visit(entry.getName().substring(FOLDER.length()), () -> jar.getInputStream(entry));
 		}
 	}
 
-	private void loadFolder(TranslationFiles files, Path folder) throws IOException {
+	private void eachInFolder(Visitor visitor, Path folder) throws IOException {
 		if (!Files.isDirectory(folder)) return;
 
 		List<Path> paths;
@@ -144,7 +190,7 @@ public final class ClasspathSource implements Source {
 		for (Path path : paths) {
 			List<String> parts = new ArrayList<>();
 			for (Path part : folder.relativize(path)) parts.add(part.toString());
-			read(files, String.join("/", parts), () -> Files.newInputStream(path));
+			visitor.visit(String.join("/", parts), () -> Files.newInputStream(path));
 		}
 	}
 
@@ -165,5 +211,10 @@ public final class ClasspathSource implements Source {
 	@Override
 	public String toString() {
 		return getName();
+	}
+
+	@FunctionalInterface
+	private interface Visitor {
+		void visit(String path, TranslationFiles.StreamOpener stream) throws IOException;
 	}
 }
