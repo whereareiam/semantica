@@ -20,7 +20,7 @@ A message is ICU MessageFormat, the syntax of ICU and of the JavaScript `Intl` e
 | `{when, time}` | A time, in the same styles. |
 | `{when, time, relative}` | The distance from now: `3 hours ago`, `in 2 days`. |
 
-An argument's name starts with a letter or `_` and continues with letters, digits and `_`. A name of digits only, such as `{0}`, is a positional argument, for callers that give values by position.
+An argument's name starts with a letter or `_` and continues with letters, digits and `_`; dots join such segments into one name, such as `{project.name}`, for values that belong together. A name of digits only, such as `{0}`, is a positional argument, for callers that give values by position.
 
 Spaces around the parts are allowed: `{ count , number }` is `{count, number}`.
 

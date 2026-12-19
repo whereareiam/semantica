@@ -253,6 +253,7 @@ final class IcuParser {
 		return Character.isLetterOrDigit(character) || character == '_' || character == '-' || character == '.';
 	}
 
+	// A name is a positional number, or segments of a letter or _ followed by letters, digits and _, joined by dots.
 	private String argumentName() {
 		int start = position;
 		if (position < source.length() && Character.isDigit(source.charAt(position))) {
@@ -260,17 +261,25 @@ final class IcuParser {
 			return source.substring(start, position);
 		}
 
-		while (position < source.length()) {
-			char current = source.charAt(position);
-			boolean valid = position == start
-					? Character.isLetter(current) || current == '_'
-					: Character.isLetterOrDigit(current) || current == '_';
-			if (!valid) break;
+		segment();
+		while (position + 1 < source.length() && source.charAt(position) == '.' && segmentStart(source.charAt(position + 1))) {
 			position++;
+			segment();
 		}
-		if (position == start) throw error("Expected an argument name");
 
 		return source.substring(start, position);
+	}
+
+	private void segment() {
+		int start = position;
+		if (position < source.length() && segmentStart(source.charAt(position))) position++;
+		while (position < source.length() && (Character.isLetterOrDigit(source.charAt(position)) || source.charAt(position) == '_'))
+			position++;
+		if (position == start) throw error("Expected an argument name");
+	}
+
+	private static boolean segmentStart(char character) {
+		return Character.isLetter(character) || character == '_';
 	}
 
 	private String identifier(String expected) {

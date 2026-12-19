@@ -33,6 +33,24 @@ class IcuSyntaxTest {
 	}
 
 	@Test
+	void readsDottedArgumentNames() {
+		ParsedMessage message = syntax.parse("[{project.name}:{branch}] {commits.count, plural, one {# commit} other {# commits}}.");
+
+		assertEquals(Set.of("project.name", "branch", "commits.count"), message.arguments());
+		assertEquals(new Argument("project.name", Argument.Format.NONE, null), message.getNodes().get(1));
+	}
+
+	@Test
+	void endsADottedNameBeforeADotThatStartsNoSegment() {
+		ParsedMessage message = syntax.parse("{@a.b total=x.y}");
+
+		assertEquals(Set.of("x.y"), message.arguments());
+		assertThrows(SyntaxException.class, () -> syntax.parse("{project.}"));
+		assertThrows(SyntaxException.class, () -> syntax.parse("{project.1}"));
+		assertThrows(SyntaxException.class, () -> syntax.parse("{.project}"));
+	}
+
+	@Test
 	void readsPluralsWithOffsetsAndCount() {
 		ParsedMessage message = syntax.parse("{count, plural, offset:1 =0 {none} one {# other} other {# others}}");
 
