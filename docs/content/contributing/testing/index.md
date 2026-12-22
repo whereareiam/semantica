@@ -13,6 +13,7 @@ Tests mirror the class they cover, in the same package.
 | `semantica-common` `SemanticaTest` | Layers, priorities, owners, watching, failing sources, checks, issue reporting, nested messages, dates, numbers and dates formatted from many threads at once. |
 | `semantica-common` `SemanticaContentTest` | Contents: own text, references in the reader's locale with the content's values, syntax errors, `check`. |
 | `semantica-common` `SemanticaAuthorityTest` | An authority answers a message, a reference with the values it is passed, a nested message and a content's reference first; the catalog answers what it does not have. |
+| `semantica-configura` `SemanticaModuleTest` | Every kind of value written and read again as JSON and YAML, messages as fields of a model, values that cannot be written, and text that is no message. |
 | `source-file` `FileSourceTest` | Folders, file types, issues, watching. |
 | `source-file` `ClasspathSourceTest` | A `@Messages` interface of the test sources compiled with the processor: its generated class, its default files read from the class folder and resolved below a folder, and a jar read without the files of others. |
 | `semantica-processor` `MessagesProcessorTest`, `KeysTest` | Sources compiled in the test with the processor: the implementation, the default files and their locale, groups, segments, and every error and warning of a declaration; method names as key segments. |

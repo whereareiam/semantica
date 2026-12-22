@@ -21,7 +21,7 @@ Each value is of one kind of `Value`. `with` takes the plain Java value and make
 | `Integer`, `Long`, `Double`, `BigDecimal`, any `Number` | `Value.Number` | in the locale's number style | `plural`, `selectordinal`, `{x, number}` |
 | `Instant`, `ZonedDateTime`, `OffsetDateTime`, `LocalDate`, `LocalDateTime`, `LocalTime`, `Date` | `Value.Time` | as a date and time | `{x, date}`, `{x, time}` |
 | `boolean` | `Value.Flag` | `true` or `false` | `select` with `true`/`false` branches |
-| an enum constant | `Value.Choice` | its name | `select`, by name or lowercase name |
+| an enum constant | `Value.Choice`, which holds the constant's name | its name | `select`, by name or lowercase name |
 | `Message` | `Value.Nested` | resolved in the same locale | |
 | `Value.joined(values)` | `Value.Joined` | each value one after another, each as it would show alone | |
 | `Value.linked(content, link)` | `Value.Linked` | its content, which a click on it acts on as the `Value.Link` says | |
@@ -70,6 +70,26 @@ Semantica.builder()
 A `ResolvedMessage` holds the key, the locale its message came from, whether it was found, and its parts: literals, which translators wrote, and values, which the caller gave. Formats render the two differently, so values are never read as markup. `plain()` joins them as text; `PlainRenderer.withoutTags()` from `format-common` also removes MiniMessage tags, for logs and consoles.
 
 A lookup never throws because of translations. A missing key shows the key; a missing value shows `{name}`; see [Issues](../../format/issues/index.md).
+
+## Sending messages
+
+A program that runs in several instances sends a `Message` itself, not its text, so each instance shows it in its own readers' languages. `SemanticaModule` from `semantica-configura` lets [Configura](https://github.com/whereareiam/Configura) read and write a `Message` and a `Value`, alone or as a field of a model:
+
+```java
+Configura configura = Config.builder()
+        .format(Format.JSON)
+        .module(new SemanticaModule())
+        .build();
+
+byte[] sent = configura.writeBytes(message);
+Message received = configura.read(sent, Message.class);
+```
+
+```json
+{"key": "shop.bought", "values": {"item": "Sword", "count": 3}}
+```
+
+The receiving instance needs the same translations. What it reads shows the same as what was written, except a `Value.Rendered`, such as an Adventure component: it belongs to its format, so writing one fails. Send its text or a nested message instead.
 
 ## Limits
 

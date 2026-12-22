@@ -28,6 +28,9 @@ project(":semantica-api").projectDir = file("semantica-api")
 include(":semantica-common")
 project(":semantica-common").projectDir = file("semantica-common")
 
+include(":semantica-configura")
+project(":semantica-configura").projectDir = file("semantica-configura")
+
 include(":syntax-icu")
 project(":syntax-icu").projectDir = file("semantica-syntax/syntax-icu")
 

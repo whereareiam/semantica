@@ -9,6 +9,7 @@ description: How the repository is laid out, which module owns what, and how a m
 | --- | --- | --- |
 | `semantica-api` | `semantica-api/` | The contracts and models: `Message`, `Value`, `Content`, the declarations `Messages`, `Default`, `Segment` and `KeySegment`, `Catalog`, `Layer`, `Source`, `LocaleChain`, `ParsedMessage`, `ResolvedMessage`, `Syntax`, `Issue`, `Check`, `SyntaxException`. No dependencies beyond the JDK and annotations. |
 | `semantica-common` | `semantica-common/` | `Semantica` and the engine: building catalogs, checks, resolution, formatting. Uses ICU4J. |
+| `semantica-configura` | `semantica-configura/` | `SemanticaModule`: `Message` and `Value` as fields Configura reads and writes; `TimeType`, the dates and times a message shows. Depends on the api and Configura 2.1.0. |
 | `syntax-icu` | `semantica-syntax/syntax-icu/` | `IcuSyntax`, the parser of ICU MessageFormat with references. Depends on the api only. |
 | `source-file` | `semantica-source/source-file/` | `FileSource`: a folder on disk, watched; `ClasspathSource`: the default files of the jar or class folder that holds a class. Both read through Configura 2.1.0 and `TranslationFiles`. |
 | `source-http` | `semantica-source/source-http/` | `HttpSource`, the `Manifest` and `Bundle` formats it reads and `semantica-cli` writes, and the `BundleLayout`, the address templates it finds them by. Uses Jackson. |

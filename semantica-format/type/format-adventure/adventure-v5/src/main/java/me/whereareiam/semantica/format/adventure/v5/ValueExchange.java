@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.time.temporal.TemporalAccessor;
 import java.util.Date;
+import java.util.Map;
 
 /**
  * Turns values into the JDK and Adventure types that pass between copies of Semantica, and those types back into
@@ -17,12 +18,14 @@ import java.util.Date;
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 final class ValueExchange {
+	private static final String CHOICE = "choice";
+
 	/**
 	 * Returns the type a value passes between copies as.
 	 *
 	 * @param value the value
-	 * @return a string, a number, a date or time, a boolean, an enum constant, a message, a component, or the joined
-	 * or linked value itself, which another copy shows as its text
+	 * @return a string, a number, a date or time, a boolean, an entry of {@code choice} and an enum constant's name, a
+	 * message, a component, or the joined or linked value itself, which another copy shows as its text
 	 */
 	static @NotNull Object write(@NotNull Value value) {
 		return switch (value) {
@@ -30,7 +33,7 @@ final class ValueExchange {
 			case Value.Number number -> number.value();
 			case Value.Time time -> time.value();
 			case Value.Flag flag -> flag.value();
-			case Value.Choice choice -> choice.value();
+			case Value.Choice choice -> Map.entry(CHOICE, choice.name());
 			case Value.Nested nested -> nested.value();
 			case Value.Joined joined -> joined;
 			case Value.Linked linked -> linked;
@@ -52,6 +55,7 @@ final class ValueExchange {
 			case String text -> Value.text(text);
 			case Number number -> Value.number(number);
 			case Boolean flag -> Value.flag(flag);
+			case Map.Entry<?, ?> entry when CHOICE.equals(entry.getKey()) -> new Value.Choice(String.valueOf(entry.getValue()));
 			case Enum<?> choice -> Value.choice(choice);
 			case TemporalAccessor time -> Value.time(time);
 			case Date date -> Value.time(date);

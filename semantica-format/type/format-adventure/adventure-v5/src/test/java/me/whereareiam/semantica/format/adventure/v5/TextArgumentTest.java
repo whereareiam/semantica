@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.time.DayOfWeek;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -52,7 +53,7 @@ class TextArgumentTest {
 				.syntax(new IcuSyntax())
 				.watch(false)
 				.issues(issues::add)
-				.layer(Layer.of(new MemorySource("test").put(EN, "greeting", "Hello, {player}! {count, plural, one {# item} other {# items}}")))
+				.layer(Layer.of(new MemorySource("test").put(EN, "greeting", "Hello, {player}! {count, plural, one {# item} other {# items}} {day, select, monday {today} other {later}}")))
 				.build();
 		AdventureTranslator translator = AdventureTranslator.of(semantica, Key.key("test", "translations"));
 
@@ -62,9 +63,10 @@ class TextArgumentTest {
 
 			ComponentLike player = (ComponentLike) foreign.getMethod("of", String.class, String.class).invoke(null, "player", "Ann");
 			ComponentLike count = (ComponentLike) foreign.getMethod("of", String.class, Number.class).invoke(null, "count", 2);
-			Component translated = translator.translate((TranslatableComponent) Component.translatable("greeting", player, count), EN);
+			ComponentLike day = (ComponentLike) foreign.getMethod("of", String.class, Enum.class).invoke(null, "day", DayOfWeek.MONDAY);
+			Component translated = translator.translate((TranslatableComponent) Component.translatable("greeting", player, count, day), EN);
 
-			assertEquals("Hello, Ann! 2 items", plain(translated));
+			assertEquals("Hello, Ann! 2 items today", plain(translated));
 			IssueAssert.assertNone(issues);
 		}
 	}
