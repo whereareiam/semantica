@@ -285,7 +285,7 @@ public final class MessageResolver {
 
 			ParsedMessage branch = value == null ? null : select.branches().get(value.plain());
 			if (branch == null && value instanceof Value.Choice choice)
-				branch = select.branches().get(choice.value().name().toLowerCase(Locale.ROOT));
+				branch = select.branches().get(choice.name().toLowerCase(Locale.ROOT));
 
 			nodes(entry, branch != null ? branch : select.branches().get("other"), values, count, depth);
 		}

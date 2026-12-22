@@ -27,6 +27,8 @@ When changing behavior:
   Contracts and models: `Message` (a key and its values), `Value` (the kinds a value is of, `Joined` lists and `Linked` clickable values among them; a format adds its own `Value.Rendered`), `Content` (a config's text, which may hold `{@key}` references), `declaration/` (`Messages`, `Default`, `Segment`, `KeySegment`, read by the processor), `KeyPrefix` (whole-segment key prefixes), `catalog/Catalog` and `Layer`, `source/Source`, `locale/LocaleChain`, `message/ParsedMessage` and `ResolvedMessage`, `syntax/Syntax`, `issue/Issue` and `Check`, `exception/SyntaxException`. No Jackson, no Configura, no ICU.
 - `semantica-common`
   `Semantica` (the instance and its builder) and the engine: `catalog` (`CatalogBuilder`, `ReferenceAnalysis`), `check` (`PluralFormCheck`, `UnknownKeyCheck`, `ArgumentCheck`), `resolution` (`MessageResolver`, `ValueFormatter`, `ContentParser`, which keeps parsed contents by their text). ICU4J for CLDR plural rules and formats.
+- `semantica-configura`
+  `SemanticaModule`: `Message` and `Value` as fields of models Configura reads and writes, such as an event sent between instances. A new kind of `Value` is added to its serializer and deserializer. Depends on the api and Configura.
 - `semantica-syntax/syntax-icu` (project `:syntax-icu`)
   `IcuSyntax`: ICU MessageFormat with `{@key}` and `{@key name=other}` references. Depends on the api only.
 - `semantica-source/source-file` (project `:source-file`)
@@ -77,7 +79,7 @@ When changing behavior:
 
 ### API Surfaces
 
-- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
+- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `SemanticaModule`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
 - `CatalogBuilder`, `MessageResolver`, `ValueFormatter`, `ContentParser` and the engine's checks are public for packaging only; projects do not call them.
 - Public API changes are compatibility-sensitive. Public API code has complete Javadocs.
 

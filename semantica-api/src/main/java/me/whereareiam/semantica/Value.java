@@ -80,7 +80,7 @@ public sealed interface Value permits Value.Text, Value.Number, Value.Time, Valu
 	 * @return the value
 	 */
 	static @NotNull Choice choice(@NotNull Enum<?> choice) {
-		return new Choice(choice);
+		return new Choice(choice.name());
 	}
 
 	/**
@@ -137,7 +137,7 @@ public sealed interface Value permits Value.Text, Value.Number, Value.Time, Valu
 			case Number number -> number.value().toString();
 			case Time time -> time.value().toString();
 			case Flag flag -> Boolean.toString(flag.value());
-			case Choice choice -> choice.value().name();
+			case Choice choice -> choice.name();
 			case Nested nested -> nested.value().getKey();
 			case Joined joined -> {
 				StringBuilder text = new StringBuilder();
@@ -191,13 +191,13 @@ public sealed interface Value permits Value.Text, Value.Number, Value.Time, Valu
 	}
 
 	/**
-	 * An enum constant.
+	 * An enum constant, by its name: the enum itself is only known to the program that made the value.
 	 *
-	 * @param value the constant
+	 * @param name the constant's name, such as {@code MONDAY}
 	 */
-	record Choice(@NotNull Enum<?> value) implements Value {
+	record Choice(@NotNull String name) implements Value {
 		public Choice {
-			Objects.requireNonNull(value, "value");
+			Objects.requireNonNull(name, "name");
 		}
 	}
 

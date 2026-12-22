@@ -16,6 +16,7 @@ Semantica is published to the [public Maven registry](https://registry.wherearei
 | `semantica-common` | `Semantica`, the instance; brings `semantica-api` (`Message`, `Layer`, `Issue`, ...) |
 | `syntax-icu` | `IcuSyntax`, the message syntax |
 | `source-file` | `FileSource` and `ClasspathSource`; see [Layers and sources](./layers/index.md) |
+| `semantica-configura` | `SemanticaModule`, which reads and writes messages through Configura; see [Looking up messages](./lookup/index.md#sending-messages) |
 | `semantica-processor` | the annotation processor of declared messages; see [Declaring messages](./messages/index.md) |
 | `source-http` | `HttpSource`; see [Layers and sources](./layers/index.md) |
 | `format-common` | `Renderer` and `PlainRenderer`, for plain text in logs |
