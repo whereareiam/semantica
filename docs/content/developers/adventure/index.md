@@ -131,3 +131,13 @@ A translator reads `TextArgument`s made by any copy of Semantica, such as a plug
 Locale locale = MinecraftLocales.toLocale("pt_br");   // pt-BR
 String code = MinecraftLocales.toCode(Locale.US);     // en_us
 ```
+
+`toLocale` reads the code of every language the game has. The second part of a code is mostly a region, but not always:
+
+| Second part | Read as | Example |
+| --- | --- | --- |
+| two letters or three digits | a region | `pt_br` is `pt-BR` |
+| four letters | a script | `be_latn` is `be-Latn`, `zlm_arab` is `zlm-Arab` |
+| three letters | nothing, since a `Locale` has no place for them | `cbk_zam` is `cbk`, `sah_sah` is `sah` |
+
+Text that does not have the form of a code gives `Locale.ROOT`. `toCode` writes the region, or the script when the locale has no region, so every code of the game comes back except `cbk_zam` and `sah_sah`, which come back as `cbk` and `sah`.
