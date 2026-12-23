@@ -36,13 +36,17 @@ import java.util.stream.Stream;
  *     game/menu.json
  * </pre>
  *
+ * <p>A locale may also be one file, named by its language tag, instead of a folder or beside it. Its keys are whole,
+ * so {@code languages/en.yml} with {@code common: {unit: ...}} holds {@code common.unit}, as {@code en/common.yml}
+ * does with {@code unit: ...}.</p>
+ *
  * <p>One folder, {@value #ROOT_FOLDER} unless named otherwise, holds the messages of the root locale
  * ({@link Locale#ROOT}): messages that are the same in every language, such as one made only of references,
  * {@code "{@game.prefix} {@game.account.login-failed}"}, which every lookup tries last.</p>
  *
  * <p>JSON and YAML are read through Configura, {@code .properties} through the JDK. A list of strings is a
- * message of several lines. Files directly in the folder, folders starting with a dot and folders named by
- * {@link Builder#skip(String...)} are not read.</p>
+ * message of several lines. Files directly in the folder that are named by no locale, whatever starts with a dot
+ * and what {@link Builder#skip(String...)} names are not read.</p>
  *
  * <p>A folder that belongs to one owner among several, such as an add-on's beside its host's, can put a key
  * prefix before every key it reads ({@link Builder#prefix(String)}), so two folders with the same files do not
@@ -149,27 +153,30 @@ public final class FileSource implements Source {
 	private void loadFolder(TranslationFiles files) throws IOException {
 		if (!Files.isDirectory(folder)) return;
 
-		for (Path localeFolder : sorted(folder)) {
-			String folderName = localeFolder.getFileName().toString();
-			if (!Files.isDirectory(localeFolder) || folderName.startsWith(".")) continue;
+		for (Path child : sorted(folder)) {
+			String name = child.getFileName().toString();
+			if (name.startsWith(".") || skipped.contains(name)) continue;
 
-			if (skipped.contains(folderName)) continue;
+			if (Files.isDirectory(child)) loadLocaleFolder(files, child, name);
+			else files.readLocaleFile(rootFolder, name, name, () -> Files.newInputStream(child));
+		}
+	}
 
-			Locale locale = folderName.equals(rootFolder) ? Locale.ROOT : files.locale(folderName);
-			if (locale == null) continue;
+	private void loadLocaleFolder(TranslationFiles files, Path localeFolder, String folderName) throws IOException {
+		Locale locale = folderName.equals(rootFolder) ? Locale.ROOT : files.locale(folderName);
+		if (locale == null) return;
 
-			List<Path> paths;
-			try (Stream<Path> walk = Files.walk(localeFolder)) {
-				paths = walk.filter(Files::isRegularFile)
-						.filter(path -> !hidden(localeFolder.relativize(path)))
-						.sorted()
-						.toList();
-			}
+		List<Path> paths;
+		try (Stream<Path> walk = Files.walk(localeFolder)) {
+			paths = walk.filter(Files::isRegularFile)
+					.filter(path -> !hidden(localeFolder.relativize(path)))
+					.sorted()
+					.toList();
+		}
 
-			for (Path path : paths) {
-				String relative = slashes(localeFolder.relativize(path));
-				files.read(locale, relative, folderName + "/" + relative, () -> Files.newInputStream(path));
-			}
+		for (Path path : paths) {
+			String relative = slashes(localeFolder.relativize(path));
+			files.read(locale, relative, folderName + "/" + relative, () -> Files.newInputStream(path));
 		}
 	}
 
@@ -208,7 +215,7 @@ public final class FileSource implements Source {
 		}
 
 		/**
-		 * Names the folder of the root locale. Defaults to {@value #ROOT_FOLDER}.
+		 * Names the folder of the root locale, and its file. Defaults to {@value #ROOT_FOLDER}.
 		 *
 		 * @param name the folder's name
 		 * @return this builder
@@ -219,10 +226,11 @@ public final class FileSource implements Source {
 		}
 
 		/**
-		 * Leaves out folders directly in the folder that hold no translations, such as files of rules or another
-		 * layer's folder. They are neither read, nor reported as no locale, nor watched.
+		 * Leaves out what lies directly in the folder and holds no translations, such as a folder of rules, another
+		 * layer's folder, or a file whose name reads as a locale. It is neither read, nor reported as no locale, nor
+		 * watched.
 		 *
-		 * @param names the folders' names, such as {@code rules}
+		 * @param names the names of the folders and files, such as {@code rules} or {@code app.json}
 		 * @return this builder
 		 */
 		public @NotNull Builder skip(@NotNull String... names) {

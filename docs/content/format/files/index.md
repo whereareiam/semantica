@@ -3,7 +3,7 @@ title: Files
 description: How a folder of translations is laid out, and how a file's path becomes the prefix of its keys.
 ---
 
-Translations are stored in a folder with one folder per locale. Each file holds messages of one language, which is what Weblate edits; the path of a file inside its locale folder is the prefix of its keys.
+Translations are stored in a folder with one folder per locale, or one file per locale where a single file holds them all. Each file holds messages of one language, which is what Weblate edits; the path of a file inside its locale folder is the prefix of its keys.
 
 ```text
 languages/
@@ -19,7 +19,28 @@ languages/
 
 A locale folder is named by its language tag in BCP 47 form: `en`, `ru`, `pt-BR`, `zh-Hant-TW`. A language has two or three letters. A folder that is no locale is reported as a `source` issue and not read, unless the implementation was told to skip it, as Semantica's `FileSource.builder(...).skip(...)` is.
 
-The folder `all` holds the messages of the root locale: messages that are the same in every language (see [Fallback](../fallback/index.md)). An implementation may let the name be changed; Semantica's `FileSource.of(folder, configura, rootFolder)` does. In bundles and the manifest, the root locale is written `und`. Files directly in the folder, such as `semantica.json` or a README, are not read, and neither is any folder or file whose name starts with a dot.
+The folder `all` holds the messages of the root locale: messages that are the same in every language (see [Fallback](../fallback/index.md)). An implementation may let the name be changed; Semantica's `FileSource.of(folder, configura, rootFolder)` does. In bundles and the manifest, the root locale is written `und`. No folder or file whose name starts with a dot is read.
+
+## Locale files
+
+A locale with few messages may be one file directly in the folder, named by its language tag, in any of the [file types](#file-types):
+
+```text
+languages/
+  en.yml
+  pt-BR.yml
+```
+
+Its name adds no segment, so the file holds an object whose first names are the ones a locale folder's files would have. These two hold the same key, `menu.title`:
+
+| File | Holds |
+| --- | --- |
+| `en.yml` | `menu: { title: "Menu" }` |
+| `en/menu.yml` | `title: "Menu"` |
+
+`all.yml` holds the messages of the root locale. A locale may have a file and a folder; a key both give is reported like any key written twice.
+
+Any other file directly in the folder, such as `semantica.json` or a README, is not read. A tag written with underscores, such as `pt_BR.yml`, is reported as a `source` issue. An implementation may let a file whose name reads as a language tag be skipped, as Semantica's `skip("app.json")` does.
 
 ## Keys
 

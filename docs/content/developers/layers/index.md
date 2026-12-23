@@ -25,7 +25,9 @@ Saving files reloads the layer once things have been quiet for a moment. A folde
 
 The folder `all` holds messages that are the same in every language, the root locale, such as one an administrator writes to link a plugin's key to the organisation's texts: `identica.login.failed: "{@game.prefix} {@game.account.login-failed}"`. Name it otherwise with `FileSource.of(folder, configura, "neutral")`. A source of your own puts such messages under `Locale.ROOT`.
 
-A folder that holds other things beside the locale folders, such as rule files or another layer's folder, names those folders to skip; they are neither read, nor reported as "no locale", nor watched:
+A locale may also be [one file](../../format/files/index.md#locale-files), `languages/en.yml`, whose first names are what the files of `languages/en/` would be called.
+
+A folder that holds other things beside the locales, such as rule files, another layer's folder or a file whose name reads as a language tag (`app.json`), names those to skip; they are neither read, nor reported as "no locale", nor watched:
 
 ```java
 FileSource shared = FileSource.builder(dataFolder.resolve("translations"), configura)
@@ -56,7 +58,7 @@ ClasspathSource defaults = ClasspathSource.of(CommandMessages.class, configura);
 defaults.writeMissing(dataFolder.resolve("languages"));     // en/commands.json of the jar becomes en/commands.yml
 ```
 
-A file the folder has, in any format, is left as it is, so an administrator's texts are never overwritten.
+A file the folder has, in any format, is left as it is, so an administrator's texts are never overwritten. A locale the folder keeps in one file, such as `en.yml`, gets no folder beside it.
 
 ## The defaults in a jar
 

@@ -80,6 +80,61 @@ class FileSourceTest {
 	}
 
 	@Test
+	void readsALocaleFromOneFile() throws IOException {
+		write(folder.resolve("en.yml"), "menu:\n  title: \"Menu\"\n");
+		write(folder.resolve("pt-BR.json"), "{\"menu\": {\"title\": \"Cardápio\"}}");
+		write(folder.resolve("ru.properties"), "menu.title=Меню\n");
+		write(folder.resolve("all.yml"), "links:\n  menu: \"{@menu.title}\"\n");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build()).prefix("shop").build().load();
+
+		IssueAssert.assertNone(content.getIssues());
+		assertEquals("Menu", content.entries(EN).get("shop.menu.title").text());
+		assertEquals("Cardápio", content.entries(PT_BR).get("shop.menu.title").text());
+		assertEquals("Меню", content.entries(RU).get("shop.menu.title").text());
+		assertEquals("{@menu.title}", content.entries(Locale.ROOT).get("shop.links.menu").text());
+		assertEquals("en.yml", content.entries(EN).get("shop.menu.title").origin());
+	}
+
+	@Test
+	void readsALocaleFileBesideItsFolder_AndReportsAKeyBothGive() throws IOException {
+		write(folder.resolve("en.yml"), "menu:\n  title: \"From the file\"\n");
+		write(folder.resolve("en/menu.yml"), "title: \"From the folder\"\nclose: \"Close\"\n");
+
+		Source.Content content = FileSource.of(folder, Configura.builder().build()).load();
+
+		assertEquals("From the file", content.entries(EN).get("menu.title").text());
+		assertEquals("Close", content.entries(EN).get("menu.close").text());
+		IssueAssert.assertReported(content.getIssues(), Issue.Kind.SOURCE, "menu.title", EN);
+		assertEquals(1, content.getIssues().size(), content.getIssues()::toString);
+	}
+
+	@Test
+	void leavesFilesOfNoLocaleAlone_ButReportsATagWithUnderscores() throws IOException {
+		write(folder.resolve("semantica.json"), "{}");
+		write(folder.resolve("README.md"), "hello");
+		write(folder.resolve("en.md"), "hello");
+		write(folder.resolve("app.json"), "{\"name\": \"App\"}");
+		write(folder.resolve("pt_BR.yml"), "menu: \"Cardápio\"\n");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build()).skip("app.json").build().load();
+
+		assertEquals(1, content.getIssues().size(), content.getIssues()::toString);
+		assertTrue(content.getIssues().getFirst().getDetail().contains("pt-BR"), content.getIssues()::toString);
+		assertTrue(content.entries(EN).isEmpty());
+	}
+
+	@Test
+	void reportsALocaleFileThatHoldsNoObject() throws IOException {
+		write(folder.resolve("en.yml"), "just a text\n");
+
+		Source.Content content = FileSource.builder(folder, Configura.builder().build()).prefix("shop").build().load();
+
+		assertEquals(1, content.getIssues().size(), content.getIssues()::toString);
+		assertTrue(content.entries(EN).isEmpty());
+	}
+
+	@Test
 	void putsTheKeyPrefixBeforeEveryKey() throws IOException {
 		writeSample(folder);
 		write(folder.resolve("all/links.yml"), "rules: \"{@game.rules}\"\n");

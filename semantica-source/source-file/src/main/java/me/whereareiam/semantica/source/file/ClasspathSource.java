@@ -18,9 +18,11 @@ import java.nio.file.ProviderNotFoundException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -28,7 +30,7 @@ import java.util.zip.ZipEntry;
 
 /**
  * The default texts a jar carries: the files the {@code semantica-processor} writes for its {@code @Messages}
- * interfaces under {@value #FOLDER}, one folder per locale. Add it as the lowest layer, below the folder an
+ * interfaces under {@value #FOLDER}, a folder or a file per locale. Add it as the lowest layer, below the folder an
  * administrator edits, so a text nobody translated or changed shows its default:
  *
  * <pre>{@code
@@ -87,7 +89,9 @@ public final class ClasspathSource implements Source {
 	 * Writes the default files a languages folder lacks into it, in the format of this source's Configura, so an
 	 * administrator finds every text to change: {@code en/commands.json} of the jar becomes {@code en/commands.yml}
 	 * of the folder. A file the folder has, in any format, is left as it is, so an administrator's texts are never
-	 * overwritten; a text the jar adds later stays a default until the administrator writes it.
+	 * overwritten; a text the jar adds later stays a default until the administrator writes it. A locale the
+	 * folder keeps the other way, in the one file {@code en.yml} where the jar has a folder or in a folder where the
+	 * jar has one file, is left as it is too, since the same texts would be written twice.
 	 * <pre>{@code
 	 * ClasspathSource defaults = ClasspathSource.of(CommandMessages.class, configura);
 	 * defaults.writeMissing(dataFolder.resolve("languages"));
@@ -98,10 +102,18 @@ public final class ClasspathSource implements Source {
 	public void writeMissing(@NotNull Path folder) throws IOException {
 		Objects.requireNonNull(folder, "folder");
 
+		Set<String> inFiles = new HashSet<>();
+		Set<String> inFolders = new HashSet<>();
+		locales(folder, inFiles, inFolders);
+
 		each((path, stream) -> {
-			if (path.startsWith(".") || path.contains("/.") || path.indexOf('/') < 0) return;
+			if (path.startsWith(".") || path.contains("/.")) return;
+
+			int slash = path.indexOf('/');
+			if (slash < 0 && !TranslationFiles.isLocaleFile(FileSource.ROOT_FOLDER, path)) return;
 
 			String name = path.substring(0, path.lastIndexOf('.'));
+			if (slash < 0 ? inFolders.contains(name) : inFiles.contains(path.substring(0, slash))) return;
 			if (written(folder, name)) return;
 
 			Path target = folder.resolve(name + configura.extension());
@@ -113,6 +125,19 @@ public final class ClasspathSource implements Source {
 			Files.createDirectories(target.getParent());
 			configura.writeNode(target, texts);
 		});
+	}
+
+	// Which locales the folder keeps in one file and which in a folder, before anything is written into it.
+	private static void locales(Path folder, Set<String> inFiles, Set<String> inFolders) throws IOException {
+		if (!Files.isDirectory(folder)) return;
+
+		try (Stream<Path> children = Files.list(folder)) {
+			for (Path child : children.toList()) {
+				String name = child.getFileName().toString();
+				if (Files.isDirectory(child)) inFolders.add(name);
+				else if (TranslationFiles.isLocaleFile(FileSource.ROOT_FOLDER, name)) inFiles.add(TranslationFiles.localeFileName(name));
+			}
+		}
 	}
 
 	// Whether the folder has the file in any of the formats a languages folder is read in.
@@ -195,11 +220,17 @@ public final class ClasspathSource implements Source {
 	}
 
 	/**
-	 * Reads one file by its path below {@value #FOLDER}: its locale folder, then its path inside it.
+	 * Reads one file by its path below {@value #FOLDER}: its locale folder, then its path inside it, or
+	 * a locale's one file.
 	 */
 	private static void read(TranslationFiles files, String path, TranslationFiles.StreamOpener stream) {
+		if (path.startsWith(".") || path.contains("/.")) return;
+
 		int slash = path.indexOf('/');
-		if (slash < 0 || path.startsWith(".") || path.contains("/.")) return;
+		if (slash < 0) {
+			files.readLocaleFile(FileSource.ROOT_FOLDER, path, FOLDER + path, stream);
+			return;
+		}
 
 		String folder = path.substring(0, slash);
 		Locale locale = folder.equals(FileSource.ROOT_FOLDER) ? Locale.ROOT : files.locale(folder);
