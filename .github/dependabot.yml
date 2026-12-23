@@ -23,6 +23,10 @@ updates:
     open-pull-requests-limit: 10
     labels:
       - "dependencies"
+    ignore:
+      # Semantica has a module for each Adventure line, and Dependabot would move all of them to one version.
+      - dependency-name: "net.kyori:adventure-*"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
       # The exception: our own libraries share one pull request, major updates included.
       own-libraries:
