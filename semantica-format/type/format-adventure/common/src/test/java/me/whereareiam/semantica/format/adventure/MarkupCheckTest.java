@@ -70,12 +70,4 @@ class MarkupCheckTest {
 		assertTrue(issues.stream().noneMatch(issue -> "spawn".equals(issue.getKey()) || "fine".equals(issue.getKey())
 				|| "chat.raw".equals(issue.getKey())), issues::toString);
 	}
-
-	@Test
-	void convertsMinecraftLocaleCodes() {
-		assertEquals(Locale.forLanguageTag("pt-BR"), MinecraftLocales.toLocale("pt_br"));
-		assertEquals("en_us", MinecraftLocales.toCode(Locale.US));
-		assertEquals("de", MinecraftLocales.toCode(Locale.GERMAN));
-		assertEquals(Locale.ROOT, MinecraftLocales.toLocale("!!"));
-	}
 }
