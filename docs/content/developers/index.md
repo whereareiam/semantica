@@ -45,7 +45,7 @@ dependencies {
 
 ## The languages folder
 
-A plugin reads its texts from its `languages` folder, one folder per locale (see [Files](../format/files/index.md)):
+A plugin reads its texts from its `languages` folder, one folder or one file per locale (see [Files](../format/files/index.md)):
 
 ```text
 plugins/Shop/languages/

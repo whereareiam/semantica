@@ -18,8 +18,8 @@ import java.util.TreeMap;
 import java.util.function.Function;
 
 /**
- * Turns the files of a translations folder into content: one folder per locale, and the path of a file inside
- * it as the prefix of its keys.
+ * Turns the files of a translations folder into content: a folder or a file per locale, and the path of a file inside
+ * a locale folder as the prefix of its keys.
  */
 final class TranslationFiles {
 	private static final String[] TREE_EXTENSIONS = {".json", ".yml", ".yaml"};
@@ -57,18 +57,63 @@ final class TranslationFiles {
 	 * @return the locale, or {@code null} when the folder is no locale
 	 */
 	Locale locale(String folder) {
-		Locale locale = Locale.forLanguageTag(folder);
-		boolean valid = !locale.getLanguage().isEmpty()
-				&& locale.getLanguage().length() <= 3
-				&& locale.toLanguageTag().equalsIgnoreCase(folder);
-		if (valid) return locale;
+		Locale locale = parse(folder);
+		if (locale != null) return locale;
 
 		issue(null, null, folder, "'" + folder + "' is no locale; name locale folders by language tag, such as en or pt-BR");
 		return null;
 	}
 
 	/**
-	 * Reads one file.
+	 * Reads a file beside the locale folders when it is a locale's own, named by its language tag, such as
+	 * {@code en-US.yml}: its keys are whole. Any other file there belongs to whoever put it there and is left alone;
+	 * a tag written with underscores is reported, since its texts would silently be missing.
+	 *
+	 * @param rootName the name that stands for the root locale
+	 * @param file     the file's name
+	 * @param origin   where it is, for issues
+	 * @param stream   opens the file
+	 */
+	void readLocaleFile(String rootName, String file, String origin, StreamOpener stream) {
+		String name = localeFileName(file);
+		if (name == null) return;
+
+		Locale locale = name.equals(rootName) ? Locale.ROOT : parse(name);
+		if (locale != null) {
+			read(locale, keyPrefix, extension(file.toLowerCase(Locale.ROOT)), origin, stream);
+			return;
+		}
+
+		Locale meant = parse(name.replace('_', '-'));
+		if (meant != null)
+			issue(null, null, origin, "'" + name + "' is no locale; name the file by language tag, " + meant.toLanguageTag());
+	}
+
+	/**
+	 * Tells whether a file beside the locale folders is a locale's own.
+	 *
+	 * @param rootName the name that stands for the root locale
+	 * @param file     the file's name
+	 * @return whether its name is a language tag, or the root locale's, and its type is read
+	 */
+	static boolean isLocaleFile(String rootName, String file) {
+		String name = localeFileName(file);
+		return name != null && (name.equals(rootName) || parse(name) != null);
+	}
+
+	/**
+	 * Returns what a file beside the locale folders is named, without its extension.
+	 *
+	 * @param file the file's name
+	 * @return the name, or {@code null} when no translations are read from its type
+	 */
+	static String localeFileName(String file) {
+		String extension = extension(file.toLowerCase(Locale.ROOT));
+		return extension == null ? null : file.substring(0, file.length() - extension.length());
+	}
+
+	/**
+	 * Reads one file of a locale folder.
 	 *
 	 * @param locale   the locale of its folder
 	 * @param relative its path inside the locale folder, with {@code /} between folders
@@ -83,7 +128,15 @@ final class TranslationFiles {
 			return;
 		}
 
-		String prefix = key(keyPrefix, segments(relative.substring(0, relative.length() - extension.length())));
+		String segments = segments(relative.substring(0, relative.length() - extension.length()));
+		read(locale, segments.isEmpty() ? keyPrefix : key(keyPrefix, segments), extension, origin, stream);
+	}
+
+	Source.Content build() {
+		return content.build();
+	}
+
+	private void read(Locale locale, String prefix, String extension, String origin, StreamOpener stream) {
 		try (InputStream input = stream.open()) {
 			if (extension.equals(".properties")) {
 				properties(locale, prefix, origin, input);
@@ -91,7 +144,7 @@ final class TranslationFiles {
 			}
 
 			JsonNode node = treeReader.apply(input);
-			if (prefix.isEmpty() && node != null && !node.isObject() && !node.isNull() && !node.isMissingNode()) {
+			if (prefix.equals(keyPrefix) && node != null && !node.isObject() && !node.isNull() && !node.isMissingNode()) {
 				issue(null, locale, origin, "Its path adds no key segment, so it holds an object of messages by key");
 				return;
 			}
@@ -101,8 +154,13 @@ final class TranslationFiles {
 		}
 	}
 
-	Source.Content build() {
-		return content.build();
+	private static Locale parse(String tag) {
+		Locale locale = Locale.forLanguageTag(tag);
+		boolean valid = !locale.getLanguage().isEmpty()
+				&& locale.getLanguage().length() <= 3
+				&& locale.toLanguageTag().equalsIgnoreCase(tag);
+
+		return valid ? locale : null;
 	}
 
 	private void properties(Locale locale, String prefix, String origin, InputStream input) throws IOException {

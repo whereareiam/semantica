@@ -32,7 +32,7 @@ When changing behavior:
 - `semantica-syntax/syntax-icu` (project `:syntax-icu`)
   `IcuSyntax`: ICU MessageFormat with `{@key}` and `{@key name=other}` references. Depends on the api only.
 - `semantica-source/source-file` (project `:source-file`)
-  `FileSource.of(Path, Configura)`: the server's `languages` folder, one folder per locale, paths as key prefixes, watching. `ClasspathSource.of(Class, Configura)`: the default files under `META-INF/semantica/` of the jar or class folder that holds a class, the lowest layer.
+  `FileSource.of(Path, Configura)`: the server's `languages` folder, one folder per locale with paths as key prefixes, or one file per locale with whole keys, watching. `ClasspathSource.of(Class, Configura)`: the default files under `META-INF/semantica/` of the jar or class folder that holds a class, the lowest layer.
 - `semantica-source/source-http` (project `:source-http`)
   `HttpSource`: an organisation's bundles by product, key prefixes and locales, polled through `manifest.json`; `Manifest` and `Bundle`, also written by `semantica-cli`; `BundleLayout`, the manifest's and the bundles' address templates (`manifest.json` and `{product}/{locale}.json` by default).
 - `semantica-format/common` (project `:semantica-format:common`, artifact `format-common`)

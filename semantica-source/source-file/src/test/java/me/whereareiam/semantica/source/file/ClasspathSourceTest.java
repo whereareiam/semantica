@@ -81,6 +81,17 @@ class ClasspathSourceTest {
 	}
 
 	@Test
+	void keepsALocaleTheFolderHasInOneFile() throws IOException {
+		Configura yaml = Configura.builder().format(Format.YAML).build();
+		Path languages = Files.createDirectories(folder.resolve("languages"));
+		Files.writeString(languages.resolve("en.json"), "{\"shop\": {\"title\": \"Mine\"}}");
+
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(languages);
+
+		assertTrue(Files.notExists(languages.resolve("en")), "The texts of en.json were written a second time");
+	}
+
+	@Test
 	void resolvesTheDefaultsAsTheLowestLayer() throws IOException {
 		Files.createDirectories(folder.resolve("en"));
 		Files.writeString(folder.resolve("en/shop.json"), "{\"cart\": {\"empty-label\": \"Nothing\"}}", StandardCharsets.UTF_8);
@@ -106,6 +117,7 @@ class ClasspathSourceTest {
 			copyClass(zip, ShopMessages.class);
 			entry(zip, "META-INF/semantica/de/addon.json", "{\"title\": \"Laden\"}");
 			entry(zip, "META-INF/semantica/all/addon.json", "{\"prefix\": \"{@addon.title}\"}");
+			entry(zip, "META-INF/semantica/ru.json", "{\"addon\": {\"title\": \"Лавка\"}}");
 			entry(zip, "META-INF/semantica/notes.txt", "not a locale file");
 		}
 
@@ -115,8 +127,15 @@ class ClasspathSourceTest {
 
 			IssueAssert.assertNone(content.getIssues());
 			assertEquals("Laden", content.entries(Locale.GERMAN).get("addon.title").text());
+			assertEquals("Лавка", content.entries(Locale.forLanguageTag("ru")).get("addon.title").text());
 			assertEquals("{@addon.title}", content.entries(Locale.ROOT).get("addon.prefix").text());
 			assertNull(content.entries(EN).get("shop.title"));
+
+			Path languages = Files.createDirectories(folder.resolve("languages/de")).getParent();
+			Files.createDirectories(languages.resolve("ru"));
+			ClasspathSource.of(owner, CONFIGURA).writeMissing(languages);
+			assertTrue(Files.exists(languages.resolve("de/addon" + CONFIGURA.extension())), "The defaults were not written");
+			assertTrue(Files.notExists(languages.resolve("ru" + CONFIGURA.extension())), "A locale kept in a folder got a file too");
 		}
 	}
 
