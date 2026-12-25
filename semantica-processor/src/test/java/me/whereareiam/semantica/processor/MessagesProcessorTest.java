@@ -284,6 +284,28 @@ class MessagesProcessorTest {
 	}
 
 	@Test
+	void styledFarewellsOpenWithWhatHappened() throws IOException {
+		Compilation styled = compile(messages("""
+				@Kind(MessageKind.FAREWELL)
+				@Default("<topic>You are banned</topic>\\n\\nFor <name>{reason}</name>.") Message banned(String reason);
+
+				@Kind(MessageKind.FAREWELL)
+				@Default({"<topic>The shop is full</topic>", "", "<soft>Try again later.</soft>"}) Message full();
+
+				@Kind(MessageKind.FAREWELL)
+				@Default("The shop is <bad>closed</bad>.") Message closed();
+
+				@Kind(MessageKind.FAREWELL)
+				@Default("<topic>Moving</topic>\\nThe shop moves.") Message moving();
+				"""), "-Asemantica.styled=true");
+
+		assertFalse(styled.errors().contains("shop.banned"), styled.errors());
+		assertFalse(styled.errors().contains("shop.full"), styled.errors());
+		assertTrue(styled.errors().contains("The FAREWELL shop.closed does not open with what happened"), styled.errors());
+		assertTrue(styled.errors().contains("The FAREWELL shop.moving does not open with what happened"), styled.errors());
+	}
+
+	@Test
 	void failsOnMisplacedDeclarationsBelowASegment() throws IOException {
 		Compilation compilation = compile(messages("""
 				Product product(@Segment String id);

@@ -8,14 +8,16 @@ import me.whereareiam.semantica.message.ParsedMessage;
 import me.whereareiam.semantica.processor.MessageGroup.MessageMethod;
 
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
- * Checks that a default marks its words with named styles only, and that a refusal says in its own style what was
- * refused, and a warning what to take care of.
+ * Checks that a default marks its words with named styles only, that a refusal says in its own style what was refused,
+ * and a warning what to take care of, and that a farewell opens with what happened, above its sentence.
  */
 @RequiredArgsConstructor
 final class StyleCheck {
 	private static final Set<String> LINES = Set.of("newline", "br");
+	private static final Pattern OPENING = Pattern.compile("<topic>[^\n<>]+</topic>\n\n\\S");
 
 	private final Report report;
 
@@ -36,6 +38,13 @@ final class StyleCheck {
 		MessageKind kind = method.framing().kind();
 		if (kind == MessageKind.REFUSAL) needs(method, tags, StyleTag.BAD, "the words that say what stands in the way");
 		if (kind == MessageKind.WARNING) needs(method, tags, StyleTag.WARN, "the words to take care of");
+		if (kind == MessageKind.FAREWELL) opens(method);
+	}
+
+	private void opens(MessageMethod method) {
+		if (OPENING.matcher(String.join("\n", method.lines())).lookingAt()) return;
+		report.error(method.method(), "The FAREWELL " + method.key()
+				+ " does not open with what happened; write it as <topic> on a line of its own, then an empty line and the sentence");
 	}
 
 	private void needs(MessageMethod method, Set<String> tags, StyleTag style, String words) {
