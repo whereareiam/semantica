@@ -66,6 +66,7 @@ final class MessageGroup {
 	 * @param lines   the lines of its default, empty for a method with a segment parameter
 	 * @param keyed   the parameter that is the key's last segment, or {@code null}
 	 * @param values  the kinds of the other parameters, which become the message's values, in order
+	 * @param framing what the message is to its reader and what it is about
 	 */
 	record MessageMethod(
 			ExecutableElement method,
@@ -73,7 +74,8 @@ final class MessageGroup {
 			String key,
 			List<String> lines,
 			@Nullable VariableElement keyed,
-			Map<String, ValueKind> values
+			Map<String, ValueKind> values,
+			Framings.Framing framing
 	) implements Member {
 	}
 

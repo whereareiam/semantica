@@ -42,6 +42,7 @@ final class GroupReader {
 	private final TypeMirror keySegment;
 	private final ValueKinds kinds;
 	private final InterfaceMethods methods;
+	private final Framings framings;
 	private final Deque<TypeElement> path = new ArrayDeque<>();
 
 	GroupReader(ProcessingEnvironment environment, Report report) {
@@ -52,6 +53,7 @@ final class GroupReader {
 		this.keySegment = environment.getElementUtils().getTypeElement(KeySegment.class.getName()).asType();
 		this.kinds = new ValueKinds(environment);
 		this.methods = new InterfaceMethods(types);
+		this.framings = new Framings(report);
 	}
 
 	/**
@@ -67,6 +69,7 @@ final class GroupReader {
 
 	private MessageGroup read(TypeElement type, String prefix, boolean open) {
 		path.push(type);
+		framings.enter(type);
 		List<Member> members = new ArrayList<>();
 		Map<String, ExecutableElement> segments = new HashMap<>();
 
@@ -81,6 +84,7 @@ final class GroupReader {
 			member(method, prefix, segment, open).ifPresent(members::add);
 		}
 
+		framings.leave();
 		path.pop();
 		return new MessageGroup(type, prefix, List.copyOf(members), open);
 	}
@@ -128,7 +132,7 @@ final class GroupReader {
 			return Optional.empty();
 		}
 
-		return values(method, null).map(values -> new MessageMethod(method, segment, key, List.of(), null, values));
+		return values(method, null).map(values -> new MessageMethod(method, segment, key, List.of(), null, values, framings.of(method)));
 	}
 
 	private Optional<Member> withDefault(ExecutableElement method, String segment, String key, Default declared) {
@@ -142,7 +146,7 @@ final class GroupReader {
 			return Optional.empty();
 		}
 
-		return values(method, null).map(values -> new MessageMethod(method, segment, key, List.of(declared.value()), null, values));
+		return values(method, null).map(values -> new MessageMethod(method, segment, key, List.of(declared.value()), null, values, framings.of(method)));
 	}
 
 	private Optional<Member> withSegment(ExecutableElement method, String segment, String key, VariableElement keyed, Default declared) {
@@ -157,7 +161,7 @@ final class GroupReader {
 			return Optional.empty();
 		}
 
-		return values(method, keyed).map(values -> new MessageMethod(method, segment, key, List.of(), keyed, values));
+		return values(method, keyed).map(values -> new MessageMethod(method, segment, key, List.of(), keyed, values, framings.of(method)));
 	}
 
 	/**
@@ -184,6 +188,7 @@ final class GroupReader {
 	}
 
 	private Optional<Member> group(ExecutableElement method, String prefix, String segment, boolean open) {
+		framings.refuse(method);
 		TypeElement type = group(method.getReturnType());
 		if (!method.getParameters().isEmpty()) return openGroup(method, prefix, segment, type, open);
 

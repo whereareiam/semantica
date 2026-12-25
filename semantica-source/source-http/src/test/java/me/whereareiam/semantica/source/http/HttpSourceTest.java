@@ -37,6 +37,7 @@ class HttpSourceTest {
 	private final Map<String, byte[]> files = new ConcurrentHashMap<>();
 	private final Map<String, String> names = new ConcurrentHashMap<>();
 	private final List<String> requests = new CopyOnWriteArrayList<>();
+	private Map<String, String> palette = Map.of();
 	private HttpServer server;
 	private URI base;
 
@@ -79,7 +80,7 @@ class HttpSourceTest {
 			files.put(Manifest.path("intercept", locale), bytes);
 			hashes.put(locale, Bundle.hash(bytes));
 		});
-		files.put("manifest.json", new Manifest(revision, EN, Map.of("intercept", hashes)).write());
+		files.put("manifest.json", new Manifest(revision, EN, palette, Map.of("intercept", hashes)).write());
 	}
 
 	private void publishByHash(String revision, Map<Locale, Map<String, String>> intercept) {
@@ -90,7 +91,7 @@ class HttpSourceTest {
 			files.put("by-hash/" + Bundle.hash(bytes) + "/" + locale.toLanguageTag() + ".json", bytes);
 		});
 
-		byte[] manifest = new Manifest(revision, EN, Map.of("intercept", hashes)).write();
+		byte[] manifest = new Manifest(revision, EN, palette, Map.of("intercept", hashes)).write();
 		files.put("by-hash/" + Bundle.hash(manifest) + "/manifest.json", manifest);
 		names.put("intercept/current", "/bundles/by-hash/" + Bundle.hash(manifest) + "/manifest.json");
 	}
@@ -99,6 +100,22 @@ class HttpSourceTest {
 
 	private HttpSource.Builder source() {
 		return HttpSource.builder(base).product("intercept");
+	}
+
+	@Test
+	void handsOverTheManifestsPaletteAlsoFromTheCache() throws IOException {
+		palette = Map.of("topic", "#F38A26", "heading", "#F38A26 bold");
+		publish("1", Map.of(EN, Map.of("game.menu.title", "Menu")));
+
+		HttpSource source = source().cache(cache).build();
+		assertEquals(Map.of(), source.getPalette());
+		source.load();
+		assertEquals(palette, source.getPalette());
+
+		files.clear();
+		HttpSource offline = source().cache(cache).build();
+		offline.load();
+		assertEquals(palette, offline.getPalette());
 	}
 
 	@Test
@@ -204,7 +221,7 @@ class HttpSourceTest {
 
 	@Test
 	void refusesAHashThatIsNoSha256WhenTheAddressHoldsIt() throws IOException {
-		byte[] manifest = new Manifest("1", EN, Map.of("intercept", Map.of(EN, "../intercept/en"))).write();
+		byte[] manifest = new Manifest("1", EN, Map.of(), Map.of("intercept", Map.of(EN, "../intercept/en"))).write();
 		files.put("manifest.json", manifest);
 		requests.clear();
 
@@ -251,7 +268,7 @@ class HttpSourceTest {
 
 	@Test
 	void manifestsRoundTrip() throws IOException {
-		Manifest manifest = new Manifest("abc", EN, Map.of("yui", Map.of(EN, "00", RU, "11")));
+		Manifest manifest = new Manifest("abc", EN, Map.of("topic", "#F38A26"), Map.of("yui", Map.of(EN, "00", RU, "11")));
 
 		assertEquals(manifest, Manifest.read(manifest.write()));
 		assertThrows(IOException.class, () -> Manifest.read("{\"format\": 2}".getBytes()));

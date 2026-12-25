@@ -182,7 +182,7 @@ public final class SemanticaCli {
 
 		String resolved = revision != null ? revision : environment.getOrDefault("GITHUB_SHA", contentRevision(hashes));
 		Files.createDirectories(output);
-		Files.write(output.resolve("manifest.json"), new Manifest(resolved, settings.getDefaultLocale(), hashes).write());
+		Files.write(output.resolve("manifest.json"), new Manifest(resolved, settings.getDefaultLocale(), settings.getPalette(), hashes).write());
 
 		out.println("Wrote bundles of " + hashes.size() + " products to " + output + " (revision " + resolved + ").");
 		return 0;

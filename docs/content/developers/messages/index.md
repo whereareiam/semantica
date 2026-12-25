@@ -158,3 +158,45 @@ socialismus:
 ```
 
 The messages below such a segment have no `@Default` and take no segment of their own, and a group below it opens none; groups without a segment may nest inside it. The processor writes no default file for them, and leaves references below them, such as `{@shop.products.yui.name}`, to the catalog's check.
+
+## Kinds and topics
+
+`@Kind` says what a message is to its reader, and `@Topic` what it is about: the key of the text that names it, "Guild". Both hold for a whole interface and its groups until a method or a group says otherwise. What shows the message, such as Keystone, puts the frame of that kind around the text, so no text holds a prefix.
+
+```java
+@Topic("crew.topic.guild")
+@Kind(MessageKind.ANSWER)
+@Messages("crew")
+public interface CrewMessages {
+    TopicMessages topic();
+
+    @Default("You joined <name>{guild}</name>.")
+    Message joined(String guild);
+
+    @Kind(MessageKind.REFUSAL)
+    @Default("You are <bad>already in a guild</bad>.")
+    Message inGuildAlready();
+
+    interface TopicMessages {
+        @Default("Guild")
+        Message guild();
+    }
+}
+```
+
+A topic is a word the reader knows, such as the guild or the server, not the name of the product that sends the message.
+
+| Kind | Use it for | Topic |
+| --- | --- | --- |
+| `ANSWER` | the answer to what the reader just did | yes |
+| `NOTICE` | something they did not ask for | yes |
+| `WARNING` | something they should act on or take care of | yes |
+| `REFUSAL` | why something did not happen | yes |
+| `SHEET` | several lines under a heading of their own, such as a list or help | no |
+| `HINT` | a short line above the hotbar | no |
+| `HEADING` | a few words in the middle of the screen | no |
+| `FAREWELL` | why the reader was disconnected | no |
+
+A message without a kind is a part of others, such as a word or a button, and is shown as it is. The processor fails the build when a kind that needs a topic has none, and when a topic below one of its own prefixes is no message it declares.
+
+With `styled` set in the Gradle plugin's `semantica` block (the processor option `semantica.styled`), the build also fails when a default uses any tag but the [named styles](../adventure/index.md#named-styles) and new lines, when a `REFUSAL` marks no words as `<bad>`, and when a `WARNING` marks none as `<warn>`. So every message of a kind reads alike, whoever wrote it.

@@ -10,7 +10,7 @@ The Adventure format renders resolved messages to components. Messages are MiniM
 | `format-adventure-v5` | `me.whereareiam.semantica.format.adventure.v5` | 5.2 | Paper, Velocity, and NeoForge mods that bundle Adventure 5 |
 | `format-adventure-v4` | `me.whereareiam.semantica.format.adventure.v4` | 4.25 and later 4.x | BungeeCord and Spigot through adventure-platform 4.x |
 
-Both bring `format-adventure-common`, which holds what does not depend on Adventure: `TagPolicy`, `MarkupCheck` and `MinecraftLocales`. Adventure itself comes from the server (`compileOnly` in Semantica).
+Both bring `format-adventure-common`, which holds what does not depend on Adventure: `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck` and `MinecraftLocales`. Adventure itself comes from the server (`compileOnly` in Semantica).
 
 ```kotlin
 dependencies {
@@ -56,7 +56,7 @@ Text functions run in the order given, before the literal is read as MiniMessage
 
 ## Allowed tags
 
-A translation may only use the tags of the renderer's `TagPolicy`. The defaults allow how text looks: colours, decorations, gradients, rainbows, transitions, shadows, resets and new lines. Tags that make text act, `click`, `hover` and `insertion`, must be added, since a translation could otherwise make a player run a command:
+A translation may only use the tags of the renderer's `TagPolicy`. The defaults allow how text looks: named styles, colours, decorations, gradients, rainbows, transitions, shadows, resets and new lines. Tags that make text act, `click`, `hover` and `insertion`, must be added, since a translation could otherwise make a player run a command:
 
 ```java
 AdventureRenderer renderer = AdventureRenderer.of(TagPolicy.defaults().allow(TagPolicy.Group.HOVER, TagPolicy.Group.CLICK));
@@ -72,6 +72,32 @@ Semantica.builder()
 ```
 
 It reports tags outside the policy, names that are no MiniMessage tag (such as `<gren>`), and translations whose tags differ from the default locale's message. When one instance also holds texts that are not MiniMessage, limit it: `renderer.check(key -> key.startsWith("game."))`.
+
+## Named styles
+
+A text marks its words by what they are, and a `Palette` says how each looks, so one place changes every text:
+
+```text
+<player>{player}</player> joined <name>{guild}</name> <number>{minutes, number}</number> minutes ago.
+```
+
+| Tag | Marks |
+| --- | --- |
+| `<text>`, `<soft>` | the sentence, and words that matter less |
+| `<topic>`, `<bar>`, `<heading>` | what a text is about, the line after it, the heading of a longer text |
+| `<player>`, `<number>`, `<name>`, `<command>` | a player, an amount or length of time, the name of anything else, what a player types |
+| `<good>`, `<warn>`, `<bad>` | what went well, what needs attention, what was refused |
+
+`TagPolicy.styles()` allows only these and new lines; the renderer's check then reports every colour written in a text.
+
+The defaults are Minecraft's own colours. A network gives the [authority](#the-authority)'s renderer its palette, and every renderer made with `AdventureRenderer.of(policy)`, in any plugin, applies it to its own texts too, within five seconds of a change:
+
+```java
+Palette palette = Palette.defaults().with(Map.of("topic", "#F38A26", "heading", "#F38A26 bold"));
+AdventureTranslator.authority(networkSemantica, AdventureRenderer.of(TagPolicy.styles(), palette));
+```
+
+A renderer made with a palette of its own keeps it whatever the network says.
 
 ## Adventure's GlobalTranslator
 

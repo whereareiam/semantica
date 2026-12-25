@@ -1,6 +1,7 @@
 package me.whereareiam.semantica.processor;
 
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.MessageKind;
 import me.whereareiam.semantica.processor.MessageGroup.GroupMethod;
 import me.whereareiam.semantica.processor.MessageGroup.Member;
 import me.whereareiam.semantica.processor.MessageGroup.MessageMethod;
@@ -144,11 +145,17 @@ final class ImplementationWriter {
 
 		message.values().forEach((name, kind) -> body.append("\n").append(indent).append("\t\t\t.with(")
 				.append(literal(name)).append(", ").append(kind.write(name)).append(')'));
+		if (message.framing().kind() != null) body.append("\n").append(indent).append("\t\t\t").append(framing(message.framing()));
 
 		return indent + "@Override\n"
 				+ indent + "public " + MESSAGE + " " + method.getSimpleName() + "(" + parameters(method) + ") {\n"
 				+ body + ";\n"
 				+ indent + "}\n";
+	}
+
+	private static String framing(Framings.Framing framing) {
+		String kind = MessageKind.class.getName() + "." + framing.kind().name();
+		return framing.kind().isTopical() ? ".as(" + kind + ", " + literal(framing.topic()) + ")" : ".as(" + kind + ")";
 	}
 
 	private static String segment(VariableElement parameter) {

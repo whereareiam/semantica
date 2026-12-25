@@ -5,6 +5,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.time.temporal.TemporalAccessor;
 import java.util.Collections;
@@ -34,6 +35,16 @@ public final class Message {
 	private final Map<String, Value> values;
 
 	/**
+	 * What the message is to its reader, or {@code null} for a part of other messages, shown as it is.
+	 */
+	private final @Nullable MessageKind kind;
+
+	/**
+	 * The id of what the message is about, such as {@code guild}, or {@code null} for none.
+	 */
+	private final @Nullable String topic;
+
+	/**
 	 * Starts a message without values.
 	 *
 	 * @param key key of the translation, such as {@code shop.bought}
@@ -44,7 +55,7 @@ public final class Message {
 		Objects.requireNonNull(key, "key");
 		if (key.isBlank()) throw new IllegalArgumentException("A message needs a key");
 
-		return new Message(key, Map.of());
+		return new Message(key, Map.of(), null, null);
 	}
 
 	/**
@@ -138,7 +149,7 @@ public final class Message {
 		Map<String, Value> copy = new LinkedHashMap<>(values);
 		copy.put(name, value);
 
-		return new Message(key, Collections.unmodifiableMap(copy));
+		return new Message(key, Collections.unmodifiableMap(copy), kind, topic);
 	}
 
 	/**
@@ -151,7 +162,35 @@ public final class Message {
 		Map<String, Value> copy = new LinkedHashMap<>(this.values);
 		values.forEach((name, value) -> copy.put(Objects.requireNonNull(name, "name"), Objects.requireNonNull(value, name)));
 
-		return new Message(key, Collections.unmodifiableMap(copy));
+		return new Message(key, Collections.unmodifiableMap(copy), kind, topic);
+	}
+
+	/**
+	 * Returns a message of a kind that names no topic, such as a hint.
+	 *
+	 * @param kind what the message is to its reader
+	 * @return a new message; this one is unchanged
+	 * @throws IllegalArgumentException when a message of this kind says what it is about
+	 */
+	public @NotNull Message as(@NotNull MessageKind kind) {
+		if (kind.isTopical()) throw new IllegalArgumentException("A message of the kind " + kind + " needs a topic");
+		return new Message(key, values, kind, null);
+	}
+
+	/**
+	 * Returns a message of a kind that says what it is about, such as a refusal. A message nested in another shows no
+	 * frame of its own.
+	 *
+	 * @param kind  what the message is to its reader
+	 * @param topic the key of the text that says what it is about, such as {@code crew.topic.guild}
+	 * @return a new message; this one is unchanged
+	 * @throws IllegalArgumentException when a message of this kind names no topic, or the topic is blank
+	 */
+	public @NotNull Message as(@NotNull MessageKind kind, @NotNull String topic) {
+		if (!kind.isTopical()) throw new IllegalArgumentException("A message of the kind " + kind + " names no topic");
+		if (topic.isBlank()) throw new IllegalArgumentException("A topic is the key of a text");
+
+		return new Message(key, values, kind, topic);
 	}
 
 	@Override

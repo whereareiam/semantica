@@ -4,6 +4,7 @@ import me.whereareiam.configura.Config;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.configura.type.Format;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.MessageKind;
 import me.whereareiam.semantica.Value;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -67,6 +68,16 @@ class SemanticaModuleTest {
 		Notice read = configura(format).read(configura(format).writeBytes(notice), Notice.class);
 		assertEquals(notice.reasons, read.reasons);
 		assertEquals(notice.value, read.value);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Format.class, names = {"JSON", "YAML"})
+	void readsAMessagesKindAndTopic(Format format) {
+		Message refusal = Message.of("crew.full").with("limit", 5).as(MessageKind.REFUSAL, "crew.topic.guild");
+		Message hint = Message.of("claims.entered").as(MessageKind.HINT);
+
+		assertEquals(refusal, exchange(refusal, format));
+		assertEquals(hint, exchange(hint, format));
 	}
 
 	@Test

@@ -45,6 +45,9 @@ import java.util.Objects;
  * <pre>{@code
  * GlobalTranslator.translator().addSource(AdventureTranslator.authority(semantica, renderer));
  * }</pre>
+ *
+ * <p>The authority also hands its renderer's palette to the renderers of every plugin, so the texts it does not have
+ * look like its own.</p>
  */
 public final class AdventureTranslator implements Translator {
 	/**
@@ -102,11 +105,11 @@ public final class AdventureTranslator implements Translator {
 	 * named {@link #AUTHORITY}. Register one per server.
 	 *
 	 * @param semantica the translations that take precedence, such as a network's
-	 * @param renderer  renders the resolved messages
+	 * @param renderer  renders the resolved messages; the palette it was made with is the server's
 	 * @return the translator
 	 */
 	public static @NotNull AdventureTranslator authority(@NotNull Semantica semantica, @NotNull AdventureRenderer renderer) {
-		return new AdventureTranslator(semantica, AUTHORITY, renderer, null);
+		return new AdventureTranslator(semantica, AUTHORITY, renderer.standalone(), null);
 	}
 
 	/**
@@ -144,6 +147,8 @@ public final class AdventureTranslator implements Translator {
 
 	@Override
 	public @Nullable Component translate(@NotNull TranslatableComponent component, @NotNull Locale locale) {
+		Component style = isAuthority() ? StyleExchange.answer(component.key(), renderer.ownPalette()) : null;
+		if (style != null) return style;
 		if (!semantica.has(component.key()) || defers(component.key(), locale)) return null;
 
 		Message message = Message.of(component.key());

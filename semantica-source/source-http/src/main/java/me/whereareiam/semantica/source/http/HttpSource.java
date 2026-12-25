@@ -100,6 +100,17 @@ public final class HttpSource implements Source {
 		return "http:" + base + " " + product;
 	}
 
+	/**
+	 * Returns how the named styles of the organisation's texts look, as the last manifest loaded says.
+	 *
+	 * @return the looks by style, empty when the manifest has none or nothing is loaded yet
+	 */
+	public @NotNull Map<String, String> getPalette() {
+		synchronized (lock) {
+			return manifest == null ? Map.of() : manifest.getPalette();
+		}
+	}
+
 	@Override
 	public @NotNull Content load() throws IOException {
 		synchronized (lock) {

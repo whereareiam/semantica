@@ -1,6 +1,7 @@
 package me.whereareiam.semantica.format.adventure.v4;
 
 import me.whereareiam.semantica.format.adventure.MiniMessageTags;
+import me.whereareiam.semantica.format.adventure.StyleTag;
 import me.whereareiam.semantica.format.adventure.TagPolicy;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import net.kyori.adventure.text.minimessage.tag.standard.StandardTags;
@@ -45,6 +46,8 @@ public final class AdventureTags implements MiniMessageTags {
 
 	@Override
 	public @Nullable TagPolicy.Group group(@NotNull String name) {
+		if (StyleTag.of(name) != null) return TagPolicy.Group.STYLE;
+
 		for (Map.Entry<TagPolicy.Group, TagResolver> entry : resolvers.entrySet())
 			if (entry.getValue().has(name)) return entry.getKey();
 
@@ -52,7 +55,7 @@ public final class AdventureTags implements MiniMessageTags {
 	}
 
 	/**
-	 * Returns the resolver of the tags a policy allows.
+	 * Returns the resolver of MiniMessage's tags a policy allows. The named styles are the renderer's, by its palette.
 	 *
 	 * @param policy the policy
 	 * @return the resolver

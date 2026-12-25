@@ -3,6 +3,7 @@ package me.whereareiam.semantica.format.adventure.v4;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.format.Renderer;
 import me.whereareiam.semantica.format.adventure.MarkupCheck;
+import me.whereareiam.semantica.format.adventure.Palette;
 import me.whereareiam.semantica.format.adventure.TagPolicy;
 import me.whereareiam.semantica.issue.Check;
 import me.whereareiam.semantica.message.ResolvedMessage;
@@ -13,10 +14,12 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.jetbrains.annotations.NotNull;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Renders resolved messages to Adventure 4 components. Messages are MiniMessage, read with only the tags the
@@ -35,29 +38,76 @@ import java.util.function.Predicate;
  * Component message = renderer.render(semantica.resolve(Message.of("shop.title"), locale));
  * }</pre>
  *
+ * <p>Named styles such as {@code <player>} look as the authority's palette says while there is an authority, else as
+ * {@link Palette#defaults()} does; a renderer made with a palette always applies that one.</p>
+ *
  * <p>A {@link Rendering} adds what one reader needs, such as their placeholders, to the literal parts only.</p>
  */
 public final class AdventureRenderer implements Renderer<Component> {
 	private static final String PLACEHOLDER = "semantica-value-";
 
 	private final TagPolicy policy;
+	private final PaletteSource palette;
 	private final MiniMessage miniMessage;
 
-	private AdventureRenderer(TagPolicy policy) {
-		this.policy = policy;
+	private AdventureRenderer(TagPolicy policy, PaletteSource palette) {
+		this.policy = Objects.requireNonNull(policy, "policy");
+		this.palette = palette;
 		this.miniMessage = MiniMessage.builder()
 				.tags(AdventureTags.INSTANCE.resolver(policy))
 				.build();
 	}
 
 	/**
-	 * Creates a renderer that applies the tags of a policy.
+	 * Creates a renderer that applies the tags of a policy, and the authority's palette while there is one.
 	 *
 	 * @param policy the allowed tags
 	 * @return the renderer
 	 */
 	public static @NotNull AdventureRenderer of(@NotNull TagPolicy policy) {
-		return new AdventureRenderer(Objects.requireNonNull(policy, "policy"));
+		return of(policy, AdventureTranslator.AUTHORITY_INTERVAL);
+	}
+
+	/**
+	 * Creates a renderer that applies the tags of a policy and always the same palette, such as the authority's.
+	 *
+	 * @param policy  the allowed tags
+	 * @param palette how the named styles look
+	 * @return the renderer
+	 */
+	public static @NotNull AdventureRenderer of(@NotNull TagPolicy policy, @NotNull Palette palette) {
+		Objects.requireNonNull(palette, "palette");
+		return of(policy, () -> palette);
+	}
+
+	/**
+	 * Creates a renderer that applies the tags of a policy and the palette a supplier returns at each rendering, such
+	 * as one read again with a config.
+	 *
+	 * @param policy  the allowed tags
+	 * @param palette returns how the named styles look now; the same palette until it changes
+	 * @return the renderer
+	 */
+	public static @NotNull AdventureRenderer of(@NotNull TagPolicy policy, @NotNull Supplier<Palette> palette) {
+		return new AdventureRenderer(policy, PaletteSource.own(Objects.requireNonNull(palette, "palette")));
+	}
+
+	static AdventureRenderer of(TagPolicy policy, Duration interval) {
+		return new AdventureRenderer(policy, PaletteSource.network(interval));
+	}
+
+	/**
+	 * Returns this renderer with its own palette only, never the authority's.
+	 */
+	AdventureRenderer standalone() {
+		return new AdventureRenderer(policy, palette.standalone());
+	}
+
+	/**
+	 * Returns the palette this renderer has of its own.
+	 */
+	Palette ownPalette() {
+		return palette.getOwn();
 	}
 
 	/**
@@ -171,6 +221,8 @@ public final class AdventureRenderer implements Renderer<Component> {
 		}
 
 		values.addAll(rendering.getTags());
+		if (policy.allows(TagPolicy.Group.STYLE)) values.add(palette.tags());
+
 		return miniMessage.deserialize(template.toString(), TagResolver.resolver(values));
 	}
 

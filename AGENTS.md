@@ -24,7 +24,7 @@ When changing behavior:
 ### Module Map
 
 - `semantica-api`
-  Contracts and models: `Message` (a key and its values), `Value` (the kinds a value is of, `Joined` lists and `Linked` clickable values among them; a format adds its own `Value.Rendered`), `Content` (a config's text, which may hold `{@key}` references), `declaration/` (`Messages`, `Default`, `Segment`, `KeySegment`, read by the processor), `KeyPrefix` (whole-segment key prefixes), `catalog/Catalog` and `Layer`, `source/Source`, `locale/LocaleChain`, `message/ParsedMessage` and `ResolvedMessage`, `syntax/Syntax`, `issue/Issue` and `Check`, `exception/SyntaxException`. No Jackson, no Configura, no ICU.
+  Contracts and models: `Message` (a key, its values, its `MessageKind` and topic), `Value` (the kinds a value is of, `Joined` lists and `Linked` clickable values among them; a format adds its own `Value.Rendered`), `Content` (a config's text, which may hold `{@key}` references), `declaration/` (`Messages`, `Default`, `Kind`, `Topic`, `Segment`, `KeySegment`, read by the processor), `KeyPrefix` (whole-segment key prefixes), `catalog/Catalog` and `Layer`, `source/Source`, `locale/LocaleChain`, `message/ParsedMessage` and `ResolvedMessage`, `syntax/Syntax`, `issue/Issue` and `Check`, `exception/SyntaxException`. No Jackson, no Configura, no ICU.
 - `semantica-common`
   `Semantica` (the instance and its builder) and the engine: `catalog` (`CatalogBuilder`, `ReferenceAnalysis`), `check` (`PluralFormCheck`, `UnknownKeyCheck`, `ArgumentCheck`), `resolution` (`MessageResolver`, `ValueFormatter`, `ContentParser`, which keeps parsed contents by their text). ICU4J for CLDR plural rules and formats.
 - `semantica-configura`
@@ -38,17 +38,17 @@ When changing behavior:
 - `semantica-format/common` (project `:semantica-format:common`, artifact `format-common`)
   `Renderer` and `PlainRenderer`. Depends on the api only.
 - `semantica-format/type/format-adventure/common` (project `:format-adventure-common`)
-  `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
+  `TagPolicy`, `StyleTag` and `Palette` (named styles and their looks), `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
 - `semantica-format/type/format-adventure/adventure-v4` (project `:format-adventure-v4`)
   `AdventureRenderer` (with `Rendering`, a reader's placeholders for literal parts), `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue` for Adventure 4.25 (BungeeCord and Spigot through adventure-platform 4.x), `compileOnly`. Same code as v5 against 4.x: virtual components for named arguments, every MiniMessage tag.
 - `semantica-format/type/format-adventure/adventure-v5` (project `:format-adventure-v5`)
   The same classes for Adventure 5.2 (Paper, Velocity, Arbor through its own NeoForge bridge), `compileOnly`. Never subclass `AbstractComponentRenderer` in either: 5.x added an abstract method to it.
 - `semantica-processor`
-  `MessagesProcessor`, the annotation processor of `@Messages` interfaces: checks each `@Default` with `IcuSyntax` against its method, writes `Generated<Interface>` (no reflection) and the default files `META-INF/semantica/<locale>/<prefix path>.json`; the locale is the option `semantica.locale`. Depends on the api and `syntax-icu`.
+  `MessagesProcessor`, the annotation processor of `@Messages` interfaces: checks each `@Default` with `IcuSyntax` against its method, writes `Generated<Interface>` (no reflection) and the default files `META-INF/semantica/<locale>/<prefix path>.json`; the locale is the option `semantica.locale`; `semantica.styled` allows named styles only (`StyleCheck`). Depends on the api, `syntax-icu` and `format-adventure-common`.
 - `semantica-testing`
   `MemorySource`, `IssueAssert`, and the conformance cases with `ConformanceTest`.
 - `semantica-gradle`
-  The Gradle plugin `me.whereareiam.semantica`: passes `semantica { locale }` to the processor; `translationsExport` copies the files it wrote into `translations/<locale>/`; `translationsCheck`, part of `check`, fails when the committed files differ. Published as `pluginMaven` with its marker.
+  The Gradle plugin `me.whereareiam.semantica`: passes `semantica { locale; styled }` to the processor; `translationsExport` copies the files it wrote into `translations/<locale>/`; `translationsCheck`, part of `check`, fails when the committed files differ. Published as `pluginMaven` with its marker.
 - `semantica-cli`
   `check` and `bundle` for a translations repository's CI; `RepositorySettings` reads `semantica.json` (`products` and `markup` by key prefix, the longest markup prefix wins; `adventure`, `minecraft`, checked by `MinecraftCheck`, or `minecraft-icu`, checked by `MinecraftIcuCheck`; `grouping` folders, which add no key segment, and `<folder>/**`, below which file names add none either). Published with a jar of all dependencies (classifier `all`).
 - `build-logic/`
@@ -79,7 +79,7 @@ When changing behavior:
 
 ### API Surfaces
 
-- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `SemanticaModule`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
+- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `SemanticaModule`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
 - `CatalogBuilder`, `MessageResolver`, `ValueFormatter`, `ContentParser` and the engine's checks are public for packaging only; projects do not call them.
 - Public API changes are compatibility-sensitive. Public API code has complete Javadocs.
 
@@ -88,7 +88,7 @@ When changing behavior:
 - A format inserts values as placeholders (Adventure). Never concatenate a value into markup.
 - Caches are bounded or rebuilt with each catalog; nothing grows with the number of lookups.
 - Bundles are used only when their SHA-256 matches the manifest.
-- What crosses plugin class loaders uses only Adventure and JDK types: `TextArgument` is read through `VirtualComponent`, its simple name and `Map.Entry`, whose value is the JDK or Adventure type the `Value` was made of (`ValueExchange` turns one into the other), the authority through `Translator` and its name. Never `instanceof` a Semantica class on a value another plugin made.
+- What crosses plugin class loaders uses only Adventure and JDK types: `TextArgument` is read through `VirtualComponent`, its simple name and `Map.Entry`, whose value is the JDK or Adventure type the `Value` was made of (`ValueExchange` turns one into the other), the authority through `Translator` and its name, its palette as one empty styled component per style (`StyleExchange`). Never `instanceof` a Semantica class on a value another plugin made.
 
 ### Existing Patterns First
 

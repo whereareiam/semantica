@@ -7,14 +7,17 @@ import me.whereareiam.semantica.Message;
 import me.whereareiam.semantica.Value;
 
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Writes a {@link Message} as its key and, when it has any, its values by name.
+ * Writes a {@link Message} as its key and, when it has any, its values by name, its kind and its topic.
  */
 final class MessageSerializer extends StdSerializer<Message> {
 	static final String KEY = "key";
 	static final String VALUES = "values";
+	static final String KIND = "kind";
+	static final String TOPIC = "topic";
 
 	MessageSerializer() {
 		super(Message.class);
@@ -31,6 +34,9 @@ final class MessageSerializer extends StdSerializer<Message> {
 				provider.defaultSerializeField(value.getKey(), value.getValue(), generator);
 			generator.writeEndObject();
 		}
+
+		if (message.getKind() != null) generator.writeStringField(KIND, message.getKind().name().toLowerCase(Locale.ROOT));
+		if (message.getTopic() != null) generator.writeStringField(TOPIC, message.getTopic());
 
 		generator.writeEndObject();
 	}

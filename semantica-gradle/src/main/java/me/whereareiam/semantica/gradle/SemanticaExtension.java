@@ -29,4 +29,12 @@ public abstract class SemanticaExtension {
 	 * @return the locale's tag
 	 */
 	public abstract Property<String> getLocale();
+
+	/**
+	 * Returns whether the {@code @Default}s mark their words with named styles only, and each refusal and warning in its
+	 * own style; the build fails on one that does not. Defaults to {@code false}.
+	 *
+	 * @return whether only named styles are allowed
+	 */
+	public abstract Property<Boolean> getStyled();
 }
