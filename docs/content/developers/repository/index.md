@@ -30,6 +30,7 @@ Everything the engine reports while loading (see [Issues](../../format/issues/in
 
 - for keys below a `markup` prefix with the format `adventure`: MiniMessage tags outside the defaults and that prefix's `allow`, judged by Adventure 5's tags, and tags that differ from the default locale;
 - for keys below a `markup` prefix with the format `minecraft`: ICU syntax (braces, and apostrophes ICU reads as quoting), a `%` that starts anything but `%s`, `%1$s`, `%2$s` and so on, or `%%`, and format specifiers that differ from the default locale (see [Bundles](../../format/bundles/index.md));
+- for keys below a `markup` prefix with the format `minecraft-icu`, which a mod fills with Semantica: Minecraft's own format specifiers, references, and texts without values that ICU reads otherwise than they are written (see [Bundles](../../format/bundles/index.md));
 - keys no product names a prefix of, since no bundle would carry them, and a default locale without a folder.
 
 Errors fail the check; warnings are printed. On GitHub Actions each issue is also an annotation on its file.

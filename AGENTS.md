@@ -50,7 +50,7 @@ When changing behavior:
 - `semantica-gradle`
   The Gradle plugin `me.whereareiam.semantica`: passes `semantica { locale }` to the processor; `translationsExport` copies the files it wrote into `translations/<locale>/`; `translationsCheck`, part of `check`, fails when the committed files differ. Published as `pluginMaven` with its marker.
 - `semantica-cli`
-  `check` and `bundle` for a translations repository's CI; `RepositorySettings` reads `semantica.json` (`products` and `markup` by key prefix, the longest markup prefix wins; `adventure` or `minecraft`, checked by `MinecraftCheck`; `grouping` folders, which add no key segment, and `<folder>/**`, below which file names add none either). Published with a jar of all dependencies (classifier `all`).
+  `check` and `bundle` for a translations repository's CI; `RepositorySettings` reads `semantica.json` (`products` and `markup` by key prefix, the longest markup prefix wins; `adventure`, `minecraft`, checked by `MinecraftCheck`, or `minecraft-icu`, checked by `MinecraftIcuCheck`; `grouping` folders, which add no key segment, and `<folder>/**`, below which file names add none either). Published with a jar of all dependencies (classifier `all`).
 - `build-logic/`
   `module-java` (group `me.whereareiam.semantica`, Java 21 toolchain, Lombok, JetBrains annotations, JUnit, sources and Javadoc jars), `module-api` (`module-java` plus publication, for `semantica-api`), `module-icu` (`testOldestIcu`, the module's tests again on the oldest ICU4J Semantica supports, part of `check`; `semantica-common` and `semantica-testing`), `packaging-publication` (Maven publication through the toolkit).
 - `docs/content/`

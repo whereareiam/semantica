@@ -69,7 +69,13 @@ final class MinecraftCheck implements Check {
 		return Optional.empty();
 	}
 
-	private static String text(ParsedMessage message) {
+	/**
+	 * Returns the text of a message without values as ICU reads it.
+	 *
+	 * @param message the message
+	 * @return its text, without anything it takes from elsewhere
+	 */
+	static String text(ParsedMessage message) {
 		StringBuilder text = new StringBuilder();
 		for (ParsedMessage.Node node : message.getNodes()) {
 			if (node instanceof ParsedMessage.Literal literal) text.append(literal.text());
