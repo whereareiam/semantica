@@ -195,8 +195,8 @@ A topic is a word the reader knows, such as the guild or the server, not the nam
 | `SHEET` | several lines under a heading of their own, such as a list or help | no |
 | `HINT` | a short line above the hotbar | no |
 | `HEADING` | a few words in the middle of the screen | no |
-| `FAREWELL` | why the reader was disconnected | no |
+| `FAREWELL` | why the reader was disconnected: what happened as `<topic>`, an empty line, then the sentence | no |
 
 A message without a kind is a part of others, such as a word or a button, and is shown as it is. The processor fails the build when a kind that needs a topic has none, and when a topic below one of its own prefixes is no message it declares.
 
-With `styled` set in the Gradle plugin's `semantica` block (the processor option `semantica.styled`), the build also fails when a default uses any tag but the [named styles](../adventure/index.md#named-styles) and new lines, when a `REFUSAL` marks no words as `<bad>`, and when a `WARNING` marks none as `<warn>`. So every message of a kind reads alike, whoever wrote it.
+With `styled` set in the Gradle plugin's `semantica` block (the processor option `semantica.styled`), the build also fails when a default uses any tag but the [named styles](../adventure/index.md#named-styles) and new lines, when a `REFUSAL` marks no words as `<bad>`, when a `WARNING` marks none as `<warn>`, and when a `FAREWELL` does not open with a `<topic>` line and an empty line. So every message of a kind reads alike, whoever wrote it.

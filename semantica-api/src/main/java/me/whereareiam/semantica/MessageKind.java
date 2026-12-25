@@ -46,7 +46,8 @@ public enum MessageKind {
 	SHEET(false),
 
 	/**
-	 * Why the reader was disconnected, on the screen they see then.
+	 * Why the reader was disconnected, on the screen they see then: what happened on a line of its own, then the
+	 * sentence.
 	 */
 	FAREWELL(false);
 
