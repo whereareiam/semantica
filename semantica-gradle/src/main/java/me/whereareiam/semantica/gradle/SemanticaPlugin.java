@@ -32,6 +32,7 @@ public final class SemanticaPlugin implements Plugin<Project> {
 		SemanticaExtension extension = project.getExtensions().create("semantica", SemanticaExtension.class);
 		extension.getTranslations().convention(project.getLayout().getProjectDirectory().dir("translations"));
 		extension.getLocale().convention("en");
+		extension.getStyled().convention(false);
 
 		project.getPlugins().withType(JavaPlugin.class, ignored -> register(project, extension));
 	}
@@ -41,7 +42,8 @@ public final class SemanticaPlugin implements Plugin<Project> {
 		// The processor is aggregating: Gradle hands it the interfaces it does not recompile as class files, whose
 		// parameter names, the arguments of a default, only -parameters keeps.
 		compile.configure(task -> task.getOptions().getCompilerArgumentProviders()
-				.add(() -> List.of("-parameters", "-Asemantica.locale=" + extension.getLocale().get())));
+				.add(() -> List.of("-parameters", "-Asemantica.locale=" + extension.getLocale().get(),
+						"-Asemantica.styled=" + extension.getStyled().get())));
 
 		Provider<Directory> generated = compile.flatMap(task -> task.getDestinationDirectory()
 				.dir(extension.getLocale().map(locale -> "META-INF/semantica/" + locale)));

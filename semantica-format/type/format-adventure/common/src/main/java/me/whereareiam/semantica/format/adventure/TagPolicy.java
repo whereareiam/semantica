@@ -13,7 +13,7 @@ import java.util.Set;
  * Which groups of MiniMessage tags translations may use. Tags outside the policy are shown as written instead of
  * being applied, and reported by the {@link MarkupCheck}.
  *
- * <p>The defaults allow what changes how text looks: colours, decorations, gradients, rainbows, transitions,
+ * <p>The defaults allow what changes how text looks: named styles, colours, decorations, gradients, rainbows, transitions,
  * shadows, resets and new lines. Tags that make text act, such as clicks, hovers and insertions, are allowed only
  * when added, since a translation could otherwise make a player run a command.</p>
  *
@@ -34,14 +34,23 @@ public final class TagPolicy {
 	}
 
 	/**
-	 * Returns the policy that allows colours, decorations, gradients, rainbows, transitions, shadows, resets and
+	 * Returns the policy that allows named styles, colours, decorations, gradients, rainbows, transitions, shadows, resets and
 	 * new lines.
 	 *
 	 * @return the policy
 	 */
 	public static @NotNull TagPolicy defaults() {
-		return of(Group.COLOR, Group.DECORATION, Group.GRADIENT, Group.RAINBOW, Group.TRANSITION, Group.SHADOW_COLOR,
+		return of(Group.STYLE, Group.COLOR, Group.DECORATION, Group.GRADIENT, Group.RAINBOW, Group.TRANSITION, Group.SHADOW_COLOR,
 				Group.RESET, Group.NEWLINE);
+	}
+
+	/**
+	 * Returns the policy that allows named styles and new lines only, so a {@link Palette} alone decides how texts look.
+	 *
+	 * @return the policy
+	 */
+	public static @NotNull TagPolicy styles() {
+		return of(Group.STYLE, Group.NEWLINE);
 	}
 
 	/**
@@ -82,9 +91,14 @@ public final class TagPolicy {
 	}
 
 	/**
-	 * Groups of MiniMessage's standard tags.
+	 * Groups of tags: Semantica's named styles, and MiniMessage's standard tags.
 	 */
 	public enum Group {
+		/**
+		 * {@code <player>}, {@code <good>} and the other tags of {@link StyleTag}, which look as the {@link Palette} says.
+		 */
+		STYLE,
+
 		/**
 		 * {@code <red>}, {@code <color:#ff0000>}, {@code <#ff0000>}.
 		 */

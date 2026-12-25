@@ -83,7 +83,13 @@ public final class MarkupCheck implements Check {
 		return issues;
 	}
 
-	private static Set<String> tags(ParsedMessage message) {
+	/**
+	 * Returns the tags a message uses, those of its plural and select branches included.
+	 *
+	 * @param message the message
+	 * @return the tags' names, as {@link MiniMessageTags#normalize(String)} writes them
+	 */
+	public static @NotNull Set<String> tags(@NotNull ParsedMessage message) {
 		Set<String> tags = new TreeSet<>();
 		collect(message, tags);
 

@@ -16,14 +16,15 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * The index of an organisation's bundles, {@code manifest.json}: its revision, its default locale and the
- * SHA-256 of every bundle, by product and locale.
+ * The index of an organisation's bundles, {@code manifest.json}: its revision, its default locale, the palette of its
+ * texts and the SHA-256 of every bundle, by product and locale.
  *
  * <pre>{@code
  * {
  *   "format": 1,
  *   "revision": "4f2c1a9",
  *   "defaultLocale": "en",
+ *   "palette": { "topic": "#F38A26" },
  *   "bundles": {
  *     "intercept": { "en": "9f86d0...", "ru": "2c26b4..." }
  *   }
@@ -45,6 +46,11 @@ public final class Manifest {
 
 	private final String revision;
 	private final Locale defaultLocale;
+
+	/**
+	 * How the named styles of the texts look, by style, as the text format reads them; empty for its defaults.
+	 */
+	private final Map<String, String> palette;
 	private final Map<String, Map<Locale, String>> bundles;
 
 	/**
@@ -52,11 +58,18 @@ public final class Manifest {
 	 *
 	 * @param revision      changes whenever any bundle changes, such as the commit the bundles were built from
 	 * @param defaultLocale the locale every key exists in
+	 * @param palette       how the named styles of the texts look, by style, empty for the text format's defaults
 	 * @param bundles       the SHA-256 of each bundle's bytes, as lowercase hex, by product and locale
 	 */
-	public Manifest(@NotNull String revision, @NotNull Locale defaultLocale, @NotNull Map<String, Map<Locale, String>> bundles) {
+	public Manifest(
+			@NotNull String revision,
+			@NotNull Locale defaultLocale,
+			@NotNull Map<String, String> palette,
+			@NotNull Map<String, Map<Locale, String>> bundles
+	) {
 		this.revision = Objects.requireNonNull(revision, "revision");
 		this.defaultLocale = Objects.requireNonNull(defaultLocale, "defaultLocale");
+		this.palette = Collections.unmodifiableMap(new TreeMap<>(palette));
 
 		Map<String, Map<Locale, String>> copy = new TreeMap<>();
 		bundles.forEach((product, byLocale) -> {
@@ -94,7 +107,17 @@ public final class Manifest {
 			bundles.put(product.getKey(), byLocale);
 		}
 
-		return new Manifest(revision, defaultLocale, bundles);
+		return new Manifest(revision, defaultLocale, palette(root.path("palette")), bundles);
+	}
+
+	private static Map<String, String> palette(JsonNode node) throws IOException {
+		Map<String, String> palette = new TreeMap<>();
+		for (Map.Entry<String, JsonNode> look : node.properties()) {
+			if (!look.getValue().isTextual()) throw new IOException("The look of the style " + look.getKey() + " is no text");
+			palette.put(look.getKey(), look.getValue().textValue());
+		}
+
+		return palette;
 	}
 
 	/**
@@ -107,6 +130,8 @@ public final class Manifest {
 		root.put("format", FORMAT);
 		root.put("revision", revision);
 		root.put("defaultLocale", defaultLocale.toLanguageTag());
+
+		if (!palette.isEmpty()) palette.forEach(root.putObject("palette")::put);
 
 		ObjectNode products = root.putObject("bundles");
 		bundles.forEach((product, byLocale) -> {

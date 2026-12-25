@@ -6,7 +6,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Locale;
 
 /**
- * The standard tags one version of MiniMessage knows, by group. Each Adventure adapter provides its own, so the
+ * The tags texts may use with one version of MiniMessage, by group: its standard tags and the named styles. Each Adventure adapter provides its own, so the
  * {@link MarkupCheck} judges tags as the server's Adventure will.
  */
 public interface MiniMessageTags {

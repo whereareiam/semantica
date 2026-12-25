@@ -5,14 +5,16 @@ import com.fasterxml.jackson.databind.DeserializationContext;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.deser.std.StdDeserializer;
 import me.whereareiam.semantica.Message;
+import me.whereareiam.semantica.MessageKind;
 import me.whereareiam.semantica.Value;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Reads a {@link Message} from its key and its values by name.
+ * Reads a {@link Message} from its key, its values by name, its kind and its topic.
  */
 final class MessageDeserializer extends StdDeserializer<Message> {
 	MessageDeserializer() {
@@ -34,6 +36,18 @@ final class MessageDeserializer extends StdDeserializer<Message> {
 		for (Map.Entry<String, JsonNode> value : written.properties())
 			values.put(value.getKey(), context.readTreeAsValue(value.getValue(), Value.class));
 
-		return Message.of(key.textValue()).with(values);
+		return framed(Message.of(key.textValue()).with(values), node, context);
+	}
+
+	private Message framed(Message message, JsonNode node, DeserializationContext context) throws IOException {
+		JsonNode written = node.path(MessageSerializer.KIND);
+		if (written.isMissingNode()) return message;
+
+		try {
+			MessageKind kind = MessageKind.valueOf(written.asText().toUpperCase(Locale.ROOT));
+			return kind.isTopical() ? message.as(kind, node.path(MessageSerializer.TOPIC).asText()) : message.as(kind);
+		} catch (IllegalArgumentException exception) {
+			return context.reportInputMismatch(this, "The message '%s' has no usable kind: %s", message.getKey(), exception.getMessage());
+		}
 	}
 }

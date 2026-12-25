@@ -59,10 +59,13 @@ class MessagesProcessorTest {
 				package com.example;
 
 				import me.whereareiam.semantica.Message;
+				import me.whereareiam.semantica.MessageKind;
 				import me.whereareiam.semantica.declaration.Default;
 				import me.whereareiam.semantica.declaration.KeySegment;
+				import me.whereareiam.semantica.declaration.Kind;
 				import me.whereareiam.semantica.declaration.Messages;
 				import me.whereareiam.semantica.declaration.Segment;
+				import me.whereareiam.semantica.declaration.Topic;
 
 				@Messages("shop")
 				public interface Declared {
@@ -167,6 +170,117 @@ class MessagesProcessorTest {
 		assertTrue(source.contains("this.links = new Group1(prefix);"), source);
 		assertTrue(source.contains("Message.of(prefix + \".links.site\")"), source);
 		assertEquals("{\n  \"hint\": \"Also see {@shop.yui.name}\"\n}\n", compilation.file("META-INF/semantica/en/shop.json"));
+	}
+
+	@Test
+	void givesAMessageItsKindAndTheTopicOfItsInterface() throws IOException {
+		Compilation compilation = compile(messages("""
+				@Default("Open") Message state();
+
+				Topics topic();
+
+				Guild guild();
+
+				interface Topics {
+					@Default("Guild") Message guild();
+					@Default("Roles") Message roles();
+				}
+
+				@Topic("shop.topic.guild")
+				@Kind(MessageKind.ANSWER)
+				interface Guild {
+					@Default("Joined") Message joined();
+
+					@Kind(MessageKind.REFUSAL)
+					@Default("Full at {limit}") Message full(int limit);
+
+					@Kind(MessageKind.HINT)
+					@Default("Near") Message near();
+
+					Roles roles();
+				}
+
+				interface Roles {
+					@Topic("shop.topic.roles")
+					@Default("Given") Message given();
+				}
+				"""));
+
+		assertTrue(compilation.success(), compilation.errors());
+		String source = compilation.file("com/example/GeneratedDeclared.java");
+		assertTrue(source.contains("Message.of(\"shop.state\");"), source);
+		assertTrue(source.contains("Message.of(\"shop.guild.joined\")\n\t\t\t\t\t.as(me.whereareiam.semantica.MessageKind.ANSWER, \"shop.topic.guild\");"), source);
+		assertTrue(source.contains(".as(me.whereareiam.semantica.MessageKind.REFUSAL, \"shop.topic.guild\");"), source);
+		assertTrue(source.contains(".as(me.whereareiam.semantica.MessageKind.HINT);"), source);
+		assertTrue(source.contains(".as(me.whereareiam.semantica.MessageKind.ANSWER, \"shop.topic.roles\");"), source);
+	}
+
+	@Test
+	void failsOnAKindWithoutATopicAndOnOnesOfAGroupMethod() throws IOException {
+		Compilation compilation = compile(messages("""
+				@Kind(MessageKind.REFUSAL)
+				@Default("Full") Message full();
+
+				@Topic("two words")
+				@Default("Near") Message near();
+
+				@Topic("shop.topic.guild")
+				Guild guild();
+
+				interface Guild {
+					@Default("Joined") Message joined();
+				}
+				"""));
+
+		assertFalse(compilation.success());
+		assertTrue(compilation.errors().contains("Is of the kind REFUSAL and has no @Topic"), compilation.errors());
+		assertTrue(compilation.errors().contains("'two words' is no topic"), compilation.errors());
+		assertTrue(compilation.errors().contains("@Kind and @Topic of a group stand on its interface"), compilation.errors());
+	}
+
+	@Test
+	void failsOnATopicNoMethodDeclares() throws IOException {
+		Compilation compilation = compile(messages("""
+				@Topic("shop.topic.gild") @Kind(MessageKind.ANSWER)
+				@Default("Joined") Message joined();
+
+				@Topic("network.topic.guild") @Kind(MessageKind.ANSWER)
+				@Default("Left") Message left();
+				"""));
+
+		assertTrue(compilation.errors().contains("The topic shop.topic.gild of shop.joined is a text no method of shop declares"), compilation.errors());
+		assertFalse(compilation.errors().contains("network.topic.guild"), compilation.errors());
+	}
+
+	@Test
+	void styledDefaultsUseNamedStylesAndMarkWhatWasRefused() throws IOException {
+		String declared = """
+				Topics topic();
+
+				interface Topics {
+					@Default("Guild") Message guild();
+				}
+
+				@Topic("shop.topic.guild") @Kind(MessageKind.REFUSAL)
+				@Default("You are <bad>already in a guild</bad>.") Message inGuild();
+
+				@Topic("shop.topic.guild") @Kind(MessageKind.REFUSAL)
+				@Default("You are in no guild.") Message notInGuild();
+
+				@Topic("shop.topic.guild") @Kind(MessageKind.WARNING)
+				@Default("Your guild <good>stays</good>.") Message stays();
+
+				@Default("<aqua>{name}</aqua>") Message coloured(String name);
+				""";
+
+		assertTrue(compile(messages(declared)).success());
+
+		Compilation styled = compile(messages(declared), "-Asemantica.styled=true");
+		assertFalse(styled.success());
+		assertFalse(styled.errors().contains("shop.in-guild"), styled.errors());
+		assertTrue(styled.errors().contains("The REFUSAL shop.not-in-guild marks nothing as <bad>"), styled.errors());
+		assertTrue(styled.errors().contains("The WARNING shop.stays marks nothing as <warn>"), styled.errors());
+		assertTrue(styled.errors().contains("The default of shop.coloured uses <aqua>"), styled.errors());
 	}
 
 	@Test

@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import me.whereareiam.configura.Configura;
 import me.whereareiam.semantica.KeyPrefix;
+import me.whereareiam.semantica.format.adventure.Palette;
 import me.whereareiam.semantica.format.adventure.TagPolicy;
 import me.whereareiam.semantica.source.file.FileSource;
 
@@ -27,10 +28,11 @@ import java.util.Optional;
  * <pre>{@code
  * {
  *   "defaultLocale": "en",
+ *   "palette": { "topic": "#F38A26", "heading": "#F38A26 bold" },
  *   "grouping": ["web", "game/client/**"],
  *   "markup": {
  *     "game":  { "format": "adventure", "allow": ["hover"] },
- *     "realm": { "format": "adventure" },
+ *     "realm": { "format": "adventure", "tags": "styles" },
  *     "item":  { "format": "minecraft" }
  *   },
  *   "products": {
@@ -47,6 +49,7 @@ final class RepositorySettings {
 	static final String FILE = "semantica.json";
 
 	private final Locale defaultLocale;
+	private final Map<String, String> palette;
 	private final List<String> grouping;
 	private final List<Markup> markup;
 	private final Map<String, List<KeyPrefix>> products;
@@ -74,7 +77,7 @@ final class RepositorySettings {
 		}
 		if (products.isEmpty()) throw new SettingsException(FILE + " lists no products");
 
-		return new RepositorySettings(Locale.forLanguageTag(defaultLocale), grouping(root.path("grouping")), List.copyOf(markup), products);
+		return new RepositorySettings(Locale.forLanguageTag(defaultLocale), palette(root.path("palette")), grouping(root.path("grouping")), List.copyOf(markup), products);
 	}
 
 	/**
@@ -103,6 +106,19 @@ final class RepositorySettings {
 		} catch (IllegalArgumentException exception) {
 			throw new SettingsException("In " + where + ": " + exception.getMessage());
 		}
+	}
+
+	private static Map<String, String> palette(JsonNode node) {
+		Map<String, String> palette = new LinkedHashMap<>();
+		node.properties().forEach(look -> palette.put(look.getKey(), look.getValue().asText()));
+
+		try {
+			Palette.defaults().with(palette);
+		} catch (IllegalArgumentException exception) {
+			throw new SettingsException("In palette: " + exception.getMessage());
+		}
+
+		return palette;
 	}
 
 	private static List<String> grouping(JsonNode node) {
@@ -136,7 +152,12 @@ final class RepositorySettings {
 	}
 
 	private static TagPolicy policy(KeyPrefix prefix, JsonNode node) {
-		TagPolicy policy = TagPolicy.defaults();
+		TagPolicy policy = switch (node.path("tags").asText("all")) {
+			case "all" -> TagPolicy.defaults();
+			case "styles" -> TagPolicy.styles();
+			default -> throw new SettingsException("Markup of '" + prefix + "' has the unknown tags '" + node.path("tags").asText()
+					+ "'; use all or styles");
+		};
 		for (JsonNode group : node.path("allow")) {
 			try {
 				policy = policy.allow(TagPolicy.Group.valueOf(group.asText().toUpperCase(Locale.ROOT).replace('-', '_')));
@@ -151,6 +172,8 @@ final class RepositorySettings {
 	private static Markup withoutTags(JsonNode node, Markup markup) {
 		if (node.has("allow"))
 			throw new SettingsException("Markup of '" + markup.prefix() + "' allows tag groups, but minecraft texts have no tags; remove allow");
+		if (node.has("tags"))
+			throw new SettingsException("Markup of '" + markup.prefix() + "' names tags, but minecraft texts have none; remove tags");
 
 		return markup;
 	}

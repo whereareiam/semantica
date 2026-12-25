@@ -49,11 +49,13 @@ The locale folders follow [Files](../files/index.md): a file's path is the prefi
 | Field | Meaning |
 | --- | --- |
 | `defaultLocale` | The locale every key exists in. |
+| `palette` | How the [named styles](../../developers/adventure/index.md#named-styles) of the texts look, by style: a colour, then `bold` for bold words, such as `"heading": "#F38A26 bold"`. Styles left out keep the text format's defaults. Optional; an unknown style is an error in `semantica.json`. |
 | `grouping` | Folders that only group other folders and add no key segment, by their path inside a locale folder, such as `web` or `game/extras` (see [Files](../files/index.md)). With `web`, `en/web/website/forum.json` holds `website.forum.*`. A path ending in `/**`, such as `game/client/**`, groups everything below its folder, file names included, so the files there hold whole keys: `en/game/client/items/blocks.json` with `"block.create.cogwheel"` holds `game.client.block.create.cogwheel`. Optional; an entry that is no such path is an error in `semantica.json`. |
 | `products` | Each product and the key prefixes its bundles carry. A prefix takes whole segments: `realm.vanilla.common` takes `realm.vanilla.common.join.title`, not `realm.vanilla.commons`. A key no product names a prefix of is a `source` issue, since no bundle would carry it. |
 | `markup` | The text format of the keys below a prefix, and so which markup is checked. Where several prefixes match a key, the longest wins. Keys below no prefix are not checked for markup. |
 | `markup.<prefix>.format` | `adventure` (MiniMessage), or `minecraft`: plain sentences that a launcher writes into Minecraft's `lang/<locale>.json`, or `minecraft-icu`: texts written there too, which a mod fills with Semantica. Both are described below. |
-| `markup.<prefix>.allow` | MiniMessage tag groups allowed beyond the defaults, such as `hover`, `click`, `insertion`. Only for `adventure`; with `minecraft` or `minecraft-icu` it is an error in `semantica.json`. |
+| `markup.<prefix>.tags` | `all`, the default, allows every tag that changes how text looks. `styles` allows only [named styles](../../developers/adventure/index.md#named-styles) and new lines, so a colour written in a text is a `markup` issue. Only for `adventure`. |
+| `markup.<prefix>.allow` | MiniMessage tag groups allowed beyond `tags`, such as `hover`, `click`, `insertion`. Only for `adventure`; with `minecraft` or `minecraft-icu` it is an error in `semantica.json`. |
 
 Minecraft shows the texts of its lang files as written and fills only `%s`, `%1$s`, `%2$s` and so on, and `%%`, so a text below a `minecraft` prefix is checked as it was written, not as ICU reads it. Each of these is a `markup` issue:
 
@@ -118,6 +120,7 @@ A bundle holds only the messages of its own locale; falling back happens in the 
 | `format` | The layout of the manifest; `1`. A reader refuses other values. |
 | `revision` | Changes whenever any bundle changes, such as the commit the bundles were built from. |
 | `defaultLocale` | As in `semantica.json`. |
+| `palette` | As in `semantica.json`; left out when that has none. |
 | `bundles` | The hash of each bundle, by product and locale tag. |
 
 ## Reading bundles

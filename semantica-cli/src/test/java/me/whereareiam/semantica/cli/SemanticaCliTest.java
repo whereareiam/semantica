@@ -179,6 +179,46 @@ class SemanticaCliTest {
 	}
 
 	@Test
+	void refusesColoursWhereOnlyStylesAreAllowed() throws IOException {
+		write("semantica.json", """
+				{
+				  "defaultLocale": "en",
+				  "markup": { "game": { "format": "adventure", "tags": "styles" } },
+				  "products": { "intercept": ["game"] }
+				}
+				""");
+		write("en/game/guild.json", """
+				{ "joined": "You joined <name>{guild}</name>.", "left": "You left <aqua>{guild}</aqua>." }
+				""");
+
+		assertEquals(1, run(Map.of(), "check", folder.toString()));
+		String output = out.toString(StandardCharsets.UTF_8);
+		assertTrue(output.contains("The tag <aqua> is not allowed here"), output);
+		assertFalse(output.contains("game.guild.joined"), output);
+	}
+
+	@Test
+	void writesThePaletteIntoTheManifestAndRefusesAnUnknownStyle() throws IOException {
+		String settings = """
+				{
+				  "defaultLocale": "en",
+				  "palette": { "%s": "#F38A26" },
+				  "products": { "intercept": ["game"] }
+				}
+				""";
+		write("en/game/guild.json", "{ \"joined\": \"You joined {guild}.\" }");
+		write("semantica.json", settings.formatted("topic"));
+		Path output = folder.resolve("../palette-bundles").normalize();
+
+		assertEquals(0, run(Map.of(), "bundle", folder.toString(), output.toString()), output());
+		assertEquals(Map.of("topic", "#F38A26"), Manifest.read(Files.readAllBytes(output.resolve("manifest.json"))).getPalette());
+
+		write("semantica.json", settings.formatted("tpoic"));
+		assertEquals(2, run(Map.of(), "check", folder.toString()));
+		assertTrue(err.toString(StandardCharsets.UTF_8).contains("In palette: 'tpoic' is no style"), err::toString);
+	}
+
+	@Test
 	void readsGroupingFoldersFromTheSettings() throws IOException {
 		write("semantica.json", """
 				{

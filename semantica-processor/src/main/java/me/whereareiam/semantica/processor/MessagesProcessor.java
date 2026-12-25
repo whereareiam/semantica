@@ -33,8 +33,10 @@ import javax.tools.StandardLocation;
  *
  * <p>The option {@value #LOCALE_OPTION} names the default locale, the folder the files are written to, {@code en}
  * unless set: {@code -Asemantica.locale=en}. A reference in a default to a key under one of the compilation's own
- * prefixes must name a key one of its methods declares; references to other keys are checked when the catalog
+ * prefixes, and a topic there, must name a key one of its methods declares; references to other keys are checked when the catalog
  * loads.</p>
+ *
+ * <p>The option {@value #STYLED_OPTION} allows named styles only and asks each refusal and warning for its own.</p>
  */
 public final class MessagesProcessor extends AbstractProcessor {
 	/**
@@ -42,20 +44,28 @@ public final class MessagesProcessor extends AbstractProcessor {
 	 */
 	public static final String LOCALE_OPTION = "semantica.locale";
 
+	/**
+	 * The option that allows named styles only, {@code true} or {@code false}.
+	 */
+	public static final String STYLED_OPTION = "semantica.styled";
+
 	private static final String FOLDER = "META-INF/semantica/";
 
 	private final Map<String, TypeElement> prefixes = new HashMap<>();
 	private final Set<String> keys = new HashSet<>();
 	private final Set<String> openKeys = new HashSet<>();
 	private final List<Referencing> references = new ArrayList<>();
+	private final List<MessageMethod> topics = new ArrayList<>();
 	private Report report;
 	private String locale;
+	private boolean styled;
 
 	@Override
 	public synchronized void init(ProcessingEnvironment environment) {
 		super.init(environment);
 		this.report = new Report(environment.getMessager());
 		this.locale = environment.getOptions().getOrDefault(LOCALE_OPTION, "en");
+		this.styled = Boolean.parseBoolean(environment.getOptions().get(STYLED_OPTION));
 	}
 
 	@Override
@@ -65,7 +75,7 @@ public final class MessagesProcessor extends AbstractProcessor {
 
 	@Override
 	public Set<String> getSupportedOptions() {
-		return Set.of(LOCALE_OPTION);
+		return Set.of(LOCALE_OPTION, STYLED_OPTION);
 	}
 
 	@Override
@@ -124,8 +134,12 @@ public final class MessagesProcessor extends AbstractProcessor {
 				case MessageMethod message when message.keyed() != null -> openKeys.add(message.key());
 				case MessageMethod message -> {
 					keys.add(message.key());
+					if (message.framing().topic() != null) topics.add(message);
 					ParsedMessage parsed = defaults.check(message);
-					if (parsed != null) references.add(new Referencing(message, parsed.references()));
+					if (parsed == null) continue;
+
+					references.add(new Referencing(message, parsed.references()));
+					if (styled) new StyleCheck(report).check(message, parsed);
 				}
 				case GroupMethod nested -> check(nested.group());
 				case OpenGroupMethod opened -> openKeys.add(opened.key());
@@ -134,9 +148,16 @@ public final class MessagesProcessor extends AbstractProcessor {
 	}
 
 	private void checkReferences() {
+		for (MessageMethod message : topics) {
+			String topic = message.framing().topic();
+			if (!missing(topic)) continue;
+
+			report.error(message.method(), "The topic " + topic + " of " + message.key() + " is a text no method of " + prefix(topic) + " declares");
+		}
+
 		for (Referencing referencing : references) {
 			for (String key : referencing.keys()) {
-				if (!own(key) || keys.contains(key) || open(key)) continue;
+				if (!missing(key)) continue;
 
 				report.error(referencing.method().method(), "The default of " + referencing.method().key() + " references {@" + key
 						+ "}, which no method of " + prefix(key) + " declares");
@@ -144,8 +165,11 @@ public final class MessagesProcessor extends AbstractProcessor {
 		}
 	}
 
-	private boolean own(String key) {
-		return prefix(key) != null;
+	/**
+	 * Whether a key below one of the compilation's own prefixes is declared by none of its methods.
+	 */
+	private boolean missing(String key) {
+		return prefix(key) != null && !keys.contains(key) && !open(key);
 	}
 
 	private String prefix(String key) {
