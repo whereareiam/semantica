@@ -19,7 +19,8 @@ import java.util.function.Predicate;
 
 /**
  * Loads a translations repository the way Semantica loads translations, with the markup checks its key prefixes name.
- * MiniMessage is judged by the tags of Adventure 5, the newest; texts for Minecraft's lang files by {@link MinecraftCheck}.
+ * MiniMessage is judged by the tags of Adventure 5, the newest; texts for Minecraft's lang files by {@link MinecraftCheck}, or by
+ * {@link MinecraftIcuCheck} where a mod fills them.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class TranslationsCheck {
@@ -42,6 +43,7 @@ final class TranslationsCheck {
 			builder.check(switch (markup) {
 				case RepositorySettings.Markup.Adventure adventure -> AdventureRenderer.of(adventure.policy()).check(keys);
 				case RepositorySettings.Markup.Minecraft ignored -> new MinecraftCheck(keys);
+				case RepositorySettings.Markup.MinecraftIcu ignored -> new MinecraftIcuCheck(keys);
 			});
 		}
 

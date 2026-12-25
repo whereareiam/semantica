@@ -34,12 +34,13 @@ The locale folders follow [Files](../files/index.md): a file's path is the prefi
   "markup": {
     "game":  { "format": "adventure" },
     "realm": { "format": "adventure", "allow": ["hover"] },
-    "item":  { "format": "minecraft" }
+    "item":  { "format": "minecraft" },
+    "mod":   { "format": "minecraft-icu" }
   },
   "products": {
     "create":   ["game", "realm.create.common"],
     "bedwars":  ["game", "realm.vanilla.common", "realm.vanilla.mode.bedwars"],
-    "launcher": ["item"],
+    "launcher": ["item", "mod"],
     "website":  ["website"]
   }
 }
@@ -51,14 +52,20 @@ The locale folders follow [Files](../files/index.md): a file's path is the prefi
 | `grouping` | Folders that only group other folders and add no key segment, by their path inside a locale folder, such as `web` or `game/extras` (see [Files](../files/index.md)). With `web`, `en/web/website/forum.json` holds `website.forum.*`. A path ending in `/**`, such as `game/client/**`, groups everything below its folder, file names included, so the files there hold whole keys: `en/game/client/items/blocks.json` with `"block.create.cogwheel"` holds `game.client.block.create.cogwheel`. Optional; an entry that is no such path is an error in `semantica.json`. |
 | `products` | Each product and the key prefixes its bundles carry. A prefix takes whole segments: `realm.vanilla.common` takes `realm.vanilla.common.join.title`, not `realm.vanilla.commons`. A key no product names a prefix of is a `source` issue, since no bundle would carry it. |
 | `markup` | The text format of the keys below a prefix, and so which markup is checked. Where several prefixes match a key, the longest wins. Keys below no prefix are not checked for markup. |
-| `markup.<prefix>.format` | `adventure` (MiniMessage), or `minecraft`: plain sentences that a launcher writes into Minecraft's `lang/<locale>.json`, as described below. |
-| `markup.<prefix>.allow` | MiniMessage tag groups allowed beyond the defaults, such as `hover`, `click`, `insertion`. Only for `adventure`; with `minecraft` it is an error in `semantica.json`. |
+| `markup.<prefix>.format` | `adventure` (MiniMessage), or `minecraft`: plain sentences that a launcher writes into Minecraft's `lang/<locale>.json`, or `minecraft-icu`: texts written there too, which a mod fills with Semantica. Both are described below. |
+| `markup.<prefix>.allow` | MiniMessage tag groups allowed beyond the defaults, such as `hover`, `click`, `insertion`. Only for `adventure`; with `minecraft` or `minecraft-icu` it is an error in `semantica.json`. |
 
 Minecraft shows the texts of its lang files as written and fills only `%s`, `%1$s`, `%2$s` and so on, and `%%`, so a text below a `minecraft` prefix is checked as it was written, not as ICU reads it. Each of these is a `markup` issue:
 
 - ICU syntax: any `{` or `}`, so no arguments, plurals, selects or references, and no quoted `'{'` either; and apostrophes that ICU reads as quoting, such as `''`. A single apostrophe, as in `Don't`, is text in both.
 - A `%` that starts anything but `%s`, `%1$s`, `%2$s` and so on, or `%%` for a percent sign. The client refuses every other specifier, `%d` too.
 - A translation that fills other specifiers than the message of the default locale. Each specifier counts with the position of the value it takes, so `%s killed %s` and `%2$s убит игроком %1$s` fill the same.
+
+A mod that fills its texts with Semantica reads them from the same lang files, written in the [message syntax](../syntax/index.md): `{count, plural, one {# player} other {# players}}`. Below a `minecraft-icu` prefix, each of these is a `markup` issue:
+
+- `%s`, `%1$s` and the like, and `%%`. Nobody fills them, so players would see them.
+- A reference. The mod knows its keys without the prefix they have in the repository, so it would find nothing.
+- A text without values that ICU reads otherwise than it is written, such as one with `''` or a quoted `'{'`. A mod may have the game show such a text itself, so it reads alike in both.
 
 A key may be a message and the prefix of other keys at once, as Minecraft's own `item.minecraft.potion` and `item.minecraft.potion.effect.water` are.
 

@@ -128,9 +128,10 @@ final class RepositorySettings {
 		String format = node.path("format").asText("");
 		return switch (format) {
 			case "adventure" -> new Markup.Adventure(prefix, policy(prefix, node));
-			case "minecraft" -> minecraft(prefix, node);
+			case "minecraft" -> withoutTags(node, new Markup.Minecraft(prefix));
+			case "minecraft-icu" -> withoutTags(node, new Markup.MinecraftIcu(prefix));
 			default -> throw new SettingsException("Markup of '" + prefix + "' names the unknown format '" + format
-					+ "'; use adventure or minecraft");
+					+ "'; use adventure, minecraft or minecraft-icu");
 		};
 	}
 
@@ -147,11 +148,11 @@ final class RepositorySettings {
 		return policy;
 	}
 
-	private static Markup minecraft(KeyPrefix prefix, JsonNode node) {
+	private static Markup withoutTags(JsonNode node, Markup markup) {
 		if (node.has("allow"))
-			throw new SettingsException("Markup of '" + prefix + "' allows tag groups, but minecraft texts have no tags; remove allow");
+			throw new SettingsException("Markup of '" + markup.prefix() + "' allows tag groups, but minecraft texts have no tags; remove allow");
 
-		return new Markup.Minecraft(prefix);
+		return markup;
 	}
 
 	/**
@@ -181,6 +182,15 @@ final class RepositorySettings {
 		 * @param prefix the prefix
 		 */
 		record Minecraft(KeyPrefix prefix) implements Markup {
+		}
+
+		/**
+		 * Texts a launcher writes into Minecraft's {@code lang/<locale>.json} for a mod that fills them with
+		 * Semantica, with {@code {name}} for values, plurals and selects.
+		 *
+		 * @param prefix the prefix
+		 */
+		record MinecraftIcu(KeyPrefix prefix) implements Markup {
 		}
 	}
 
