@@ -21,8 +21,11 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Stream;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -125,6 +128,60 @@ public final class ClasspathSource implements Source {
 			Files.createDirectories(target.getParent());
 			configura.writeNode(target, texts);
 		});
+	}
+
+	/**
+	 * Writes the default files a languages folder that belongs to one owner lacks into it, one file per locale and
+	 * without the prefix all its keys share: {@code en/shop.json} of the jar becomes {@code en.yml} of the folder,
+	 * whose first names are what follows {@code shop.}. Read the folder with the same
+	 * {@linkplain FileSource.Builder#prefix(String) prefix}, so the owner's name is written neither in a file's name
+	 * nor in the file. A default whose key does not start with the prefix stays in the jar alone, since the folder
+	 * could never change it. As with {@link #writeMissing(Path)}, a locale the folder has, in a file of any format or in a
+	 * folder, is left as it is.
+	 *
+	 * <pre>{@code
+	 * Path languages = addonsFolder.resolve("shop/languages");
+	 * ClasspathSource.of(ShopMessages.class, configura).writeMissing(languages, "shop");
+	 * semantica.add(Layer.owned("shop", FileSource.builder(languages, configura).prefix("shop").build()));
+	 * }</pre>
+	 *
+	 * @param folder the languages folder, created when it does not exist
+	 * @param prefix whole key segments, separated by dots, that the owner's keys start with, such as {@code shop}
+	 * @throws IOException when a default cannot be read or a file cannot be written
+	 */
+	public void writeMissing(@NotNull Path folder, @NotNull String prefix) throws IOException {
+		Objects.requireNonNull(folder, "folder");
+		Objects.requireNonNull(prefix, "prefix");
+
+		Set<String> kept = new HashSet<>();
+		locales(folder, kept, kept);
+
+		for (Map.Entry<String, LocaleTexts> locale : localeTexts().entrySet()) {
+			Optional<JsonNode> texts = locale.getValue().below(prefix);
+			if (texts.isEmpty() || kept.contains(locale.getKey())) continue;
+
+			Files.createDirectories(folder);
+			configura.writeNode(folder.resolve(locale.getKey() + configura.extension()), texts.get());
+		}
+	}
+
+	private Map<String, LocaleTexts> localeTexts() throws IOException {
+		Map<String, LocaleTexts> texts = new TreeMap<>();
+		each((path, stream) -> {
+			if (path.startsWith(".") || path.contains("/.")) return;
+
+			int slash = path.indexOf('/');
+			if (slash < 0 && !TranslationFiles.isLocaleFile(FileSource.ROOT_FOLDER, path)) return;
+
+			String name = path.substring(0, path.lastIndexOf('.'));
+			String locale = slash < 0 ? name : name.substring(0, slash);
+			try (InputStream input = stream.open()) {
+				texts.computeIfAbsent(locale, ignored -> new LocaleTexts())
+						.add(slash < 0 ? "" : name.substring(slash + 1), configura.readNode(input));
+			}
+		});
+
+		return texts;
 	}
 
 	// Which locales the folder keeps in one file and which in a folder, before anything is written into it.

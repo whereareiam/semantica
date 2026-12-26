@@ -92,6 +92,47 @@ class ClasspathSourceTest {
 	}
 
 	@Test
+	void writesOneFilePerLocaleWithoutTheOwnersPrefix() throws IOException {
+		Configura yaml = Configura.builder().format(Format.YAML).build();
+		Path languages = folder.resolve("languages");
+
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(languages, "shop");
+
+		assertTrue(Files.exists(languages.resolve("en.yml")), "The defaults were not written");
+		assertTrue(Files.notExists(languages.resolve("en")), "The defaults were written into a folder too");
+		assertTrue(yaml.readNode(Files.newInputStream(languages.resolve("en.yml"))).has("title"), "The prefix is still in the file");
+
+		Source.Content defaults = ClasspathSource.of(ShopMessages.class, yaml).load();
+		Source.Content read = FileSource.builder(languages, yaml).prefix("shop").build().load();
+		IssueAssert.assertNone(read.getIssues());
+		assertEquals(defaults.entries(EN).keySet(), read.entries(EN).keySet());
+	}
+
+	@Test
+	void keepsALocaleTheOwnersFolderHas_InAFileOrAFolder() throws IOException {
+		Configura yaml = Configura.builder().format(Format.YAML).build();
+		Path file = Files.createDirectories(folder.resolve("file"));
+		Files.writeString(file.resolve("en.json"), "{\"title\": \"Mine\"}");
+		Path split = folder.resolve("split");
+		Files.createDirectories(split.resolve("en"));
+
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(file, "shop");
+		ClasspathSource.of(ShopMessages.class, yaml).writeMissing(split, "shop");
+
+		assertTrue(Files.notExists(file.resolve("en.yml")), "A second file of the same texts was written");
+		assertTrue(Files.notExists(split.resolve("en.yml")), "A locale kept in a folder got a file too");
+	}
+
+	@Test
+	void leavesDefaultsOutsideThePrefixInTheJar() throws IOException {
+		Path languages = folder.resolve("languages");
+
+		ClasspathSource.of(ShopMessages.class, CONFIGURA).writeMissing(languages, "market");
+
+		assertTrue(Files.notExists(languages), "Texts the folder could never change were written");
+	}
+
+	@Test
 	void resolvesTheDefaultsAsTheLowestLayer() throws IOException {
 		Files.createDirectories(folder.resolve("en"));
 		Files.writeString(folder.resolve("en/shop.json"), "{\"cart\": {\"empty-label\": \"Nothing\"}}", StandardCharsets.UTF_8);
