@@ -60,6 +60,16 @@ defaults.writeMissing(dataFolder.resolve("languages"));     // en/commands.json 
 
 A file the folder has, in any format, is left as it is, so an administrator's texts are never overwritten. A locale the folder keeps in one file, such as `en.yml`, gets no folder beside it.
 
+A folder that belongs to one owner, such as an add-on's, already says whose texts it holds. With the prefix all of the owner's keys share, the defaults become one file per locale, and neither its name nor its content repeats the owner:
+
+```java
+Path languages = addonsFolder.resolve("shop/languages");
+ClasspathSource.of(ShopMessages.class, configura).writeMissing(languages, "shop");     // en/shop.json of the jar becomes en.yml
+semantica.add(Layer.owned("shop", FileSource.builder(languages, configura).prefix("shop").build()));
+```
+
+`en.yml` with `title: "Shop"` then holds `shop.title`. A default whose key does not start with the prefix stays in the jar alone, since the folder could never change it; an administrator changes it in a folder read without the prefix, such as the host's own.
+
 ## The defaults in a jar
 
 `ClasspathSource` reads the default files the `semantica-processor` writes for a plugin's [declared messages](../messages/index.md), from `META-INF/semantica/` of the jar, or the folder of classes, that holds the class given:
