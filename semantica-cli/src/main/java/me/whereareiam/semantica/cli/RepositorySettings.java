@@ -143,7 +143,7 @@ final class RepositorySettings {
 	private static Markup markup(KeyPrefix prefix, JsonNode node) {
 		String format = node.path("format").asText("");
 		return switch (format) {
-			case "adventure" -> new Markup.Adventure(prefix, policy(prefix, node));
+			case "adventure" -> new Markup.Adventure(prefix, policy(prefix, node), node.path("tags").asText().equals("styles"));
 			case "minecraft" -> withoutTags(node, new Markup.Minecraft(prefix));
 			case "minecraft-icu" -> withoutTags(node, new Markup.MinecraftIcu(prefix));
 			default -> throw new SettingsException("Markup of '" + prefix + "' names the unknown format '" + format
@@ -194,8 +194,9 @@ final class RepositorySettings {
 		 *
 		 * @param prefix the prefix
 		 * @param policy the MiniMessage tags its texts may use
+		 * @param styled whether its texts mark words with named styles only, and a result by its one word
 		 */
-		record Adventure(KeyPrefix prefix, TagPolicy policy) implements Markup {
+		record Adventure(KeyPrefix prefix, TagPolicy policy, boolean styled) implements Markup {
 		}
 
 		/**
