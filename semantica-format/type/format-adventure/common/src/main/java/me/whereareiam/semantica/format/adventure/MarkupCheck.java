@@ -26,6 +26,11 @@ import java.util.regex.Pattern;
 public final class MarkupCheck implements Check {
 	private static final Pattern TAG = Pattern.compile("<(/?)([!?#]?[a-zA-Z][a-zA-Z0-9_\\-]*|#[0-9a-fA-F]{3,8})((?::[^<>]*)?)/?>");
 
+	/**
+	 * Stands for a value in a message's text, so a tag whose argument holds one is still seen as a tag.
+	 */
+	private static final char VALUE = '\uFFFC';
+
 	private final TagPolicy policy;
 	private final MiniMessageTags tags;
 	private final Predicate<String> keys;
@@ -97,20 +102,19 @@ public final class MarkupCheck implements Check {
 	}
 
 	private static void collect(ParsedMessage message, Set<String> tags) {
+		StringBuilder text = new StringBuilder();
 		for (ParsedMessage.Node node : message.getNodes()) {
-			switch (node) {
-				case ParsedMessage.Literal literal -> {
-					Matcher matcher = TAG.matcher(literal.text());
-					while (matcher.find()) {
-						if (matcher.start() > 0 && literal.text().charAt(matcher.start() - 1) == '\\') continue;
-						tags.add(MiniMessageTags.normalize(matcher.group(2)));
-					}
-				}
-				case ParsedMessage.Plural plural -> plural.branches().values().forEach(branch -> collect(branch, tags));
-				case ParsedMessage.Select select -> select.branches().values().forEach(branch -> collect(branch, tags));
-				default -> {
-				}
-			}
+			if (node instanceof ParsedMessage.Literal literal) text.append(literal.text());
+			else text.append(VALUE);
+
+			if (node instanceof ParsedMessage.Plural plural) plural.branches().values().forEach(branch -> collect(branch, tags));
+			if (node instanceof ParsedMessage.Select select) select.branches().values().forEach(branch -> collect(branch, tags));
+		}
+
+		Matcher matcher = TAG.matcher(text);
+		while (matcher.find()) {
+			if (matcher.start() > 0 && text.charAt(matcher.start() - 1) == '\\') continue;
+			tags.add(MiniMessageTags.normalize(matcher.group(2)));
 		}
 	}
 
