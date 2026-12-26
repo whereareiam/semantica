@@ -198,6 +198,28 @@ class SemanticaCliTest {
 	}
 
 	@Test
+	void refusesAResultOfMoreThanOneWordWhereOnlyStylesAreAllowed() throws IOException {
+		write("semantica.json", """
+				{
+				  "defaultLocale": "en",
+				  "markup": {
+				    "game": { "format": "adventure", "tags": "styles" },
+				    "chat": { "format": "adventure" }
+				  },
+				  "products": { "intercept": ["game", "chat"] }
+				}
+				""");
+		write("en/game.json", "{ \"made\": \"It is now <good>yours</good>.\", \"left\": \"You were <bad>not removed</bad>.\" }");
+		write("en/chat.json", "{ \"made\": \"It is <good>yours now</good>.\" }");
+		write("ru/game.json", "{ \"made\": \"Он <good>теперь ваш</good>.\", \"left\": \"Вас <bad>не удалили</bad>.\" }");
+
+		assertEquals(1, run(Map.of(), "check", folder.toString()));
+		String output = out.toString(StandardCharsets.UTF_8);
+		assertTrue(output.contains("<good>теперь ваш</good> marks more than the one word that says the result"), output);
+		assertTrue(output.contains("1 errors"), output);
+	}
+
+	@Test
 	void writesThePaletteIntoTheManifestAndRefusesAnUnknownStyle() throws IOException {
 		String settings = """
 				{

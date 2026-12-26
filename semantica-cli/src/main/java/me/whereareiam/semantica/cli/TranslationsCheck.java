@@ -6,6 +6,7 @@ import me.whereareiam.configura.Configura;
 import me.whereareiam.semantica.catalog.Catalog;
 import me.whereareiam.semantica.catalog.Layer;
 import me.whereareiam.semantica.common.Semantica;
+import me.whereareiam.semantica.format.adventure.ResultCheck;
 import me.whereareiam.semantica.format.adventure.v5.AdventureRenderer;
 import me.whereareiam.semantica.issue.Issue;
 import me.whereareiam.semantica.source.file.FileSource;
@@ -45,6 +46,8 @@ final class TranslationsCheck {
 				case RepositorySettings.Markup.Minecraft ignored -> new MinecraftCheck(keys);
 				case RepositorySettings.Markup.MinecraftIcu ignored -> new MinecraftIcuCheck(keys);
 			});
+			if (markup instanceof RepositorySettings.Markup.Adventure adventure && adventure.styled())
+				builder.check(new ResultCheck(keys));
 		}
 
 		try (Semantica semantica = builder.build()) {

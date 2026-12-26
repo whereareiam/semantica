@@ -24,7 +24,7 @@ import java.lang.annotation.Target;
  *     Message joined(String guild);                  // an answer about the guild
  *
  *     @Kind(MessageKind.REFUSAL)
- *     @Default("You are <bad>already in a guild</bad>.")
+ *     @Default("You are <bad>already</bad> in a guild.")
  *     Message inGuildAlready();                      // a refusal about the guild
  * }
  * }</pre>

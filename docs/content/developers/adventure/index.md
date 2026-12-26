@@ -10,7 +10,7 @@ The Adventure format renders resolved messages to components. Messages are MiniM
 | `format-adventure-v5` | `me.whereareiam.semantica.format.adventure.v5` | 5.2 | Paper, Velocity, and NeoForge mods that bundle Adventure 5 |
 | `format-adventure-v4` | `me.whereareiam.semantica.format.adventure.v4` | 4.25 and later 4.x | BungeeCord and Spigot through adventure-platform 4.x |
 
-Both bring `format-adventure-common`, which holds what does not depend on Adventure: `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck` and `MinecraftLocales`. Adventure itself comes from the server (`compileOnly` in Semantica).
+Both bring `format-adventure-common`, which holds what does not depend on Adventure: `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck`, `ResultCheck` and `MinecraftLocales`. Adventure itself comes from the server (`compileOnly` in Semantica).
 
 ```kotlin
 dependencies {
@@ -97,6 +97,19 @@ A text marks its words by what they are, and a `Palette` says how each looks, so
 | `<good>`, `<warn>`, `<bad>` | what went well, what needs attention, what was refused |
 
 `TagPolicy.styles()` allows only these and new lines; the renderer's check then reports every colour written in a text.
+
+### One word says the result
+
+`<good>`, `<warn>` and `<bad>` mark the one word that says the result, and the words around it stay plain. A whole phrase in colour beside a coloured name reads as a second name.
+
+| Write | Not |
+| --- | --- |
+| `The claim <name>{name}</name> is now <good>yours</good>.` | `The claim <name>{name}</name> is <good>yours now</good>.` |
+| `You are <bad>already</bad> in a guild.` | `You are <bad>already in a guild</bad>.` |
+
+A negation goes with its word: `<bad>not sent</bad>`, `<bad>no guild</bad>`. A value or a reference counts as one word. The negations of English, German and Russian are known; in any other language every word counts.
+
+`ResultCheck` holds this rule. It runs where a project says that its texts use named styles only: on the `@Default`s with [`styled`](../gradle/index.md), and on every language of a translations repository with [`"tags": "styles"`](../../format/bundles/index.md). An instance registers it itself with `.check(new ResultCheck(key -> key.startsWith("game.")))`.
 
 The defaults are Minecraft's own colours. A network gives the [authority](#the-authority)'s renderer its palette, and every renderer made with `AdventureRenderer.of(policy)`, in any plugin, applies it to its own texts too, within five seconds of a change:
 
