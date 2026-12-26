@@ -35,6 +35,7 @@ class MarkupCheckTest {
 					.put(EN, "fine", "<red>Hi</red> <!bold>{count, plural, one {<gold>#</gold>} other {<gold>#</gold>}}")
 					.put(RU, "fine", "<red>Привет</red> <!bold>{count, plural, one {<gold>#</gold>} few {<gold>#</gold>} many {<gold>#</gold>} other {<gold>#</gold>}}")
 					.put(EN, "spawn", "<click:run_command:/spawn>Go</click>")
+					.put(EN, "message", "<click:suggest_command:\"/msg {name} \">{name}</click>")
 					.put(EN, "typo", "<gren>Typo</gren> \\<escaped>")
 					.put(EN, "colored", "<red>Fine</red>")
 					.put(RU, "colored", "<gold>Хорошо</gold>")
@@ -51,6 +52,7 @@ class MarkupCheckTest {
 		List<Issue> issues = check(TagPolicy.defaults());
 
 		IssueAssert.assertReported(issues, Issue.Kind.MARKUP, "spawn", EN);
+		IssueAssert.assertReported(issues, Issue.Kind.MARKUP, "message", EN);
 		Issue typo = IssueAssert.assertReported(issues, Issue.Kind.MARKUP, "typo", EN);
 		assertTrue(typo.getDetail().contains("<gren>"), typo::getDetail);
 		assertEquals(1, issues.stream().filter(issue -> "typo".equals(issue.getKey())).count());
@@ -67,7 +69,7 @@ class MarkupCheckTest {
 	void acceptsAllowedTagsAndSkipsOtherKeys() {
 		List<Issue> issues = check(TagPolicy.defaults().allow(TagPolicy.Group.CLICK));
 
-		assertTrue(issues.stream().noneMatch(issue -> "spawn".equals(issue.getKey()) || "fine".equals(issue.getKey())
+		assertTrue(issues.stream().noneMatch(issue -> "spawn".equals(issue.getKey()) || "message".equals(issue.getKey()) || "fine".equals(issue.getKey())
 				|| "chat.raw".equals(issue.getKey())), issues::toString);
 	}
 }
