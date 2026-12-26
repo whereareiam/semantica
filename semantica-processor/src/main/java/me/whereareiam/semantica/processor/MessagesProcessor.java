@@ -13,8 +13,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.processing.AbstractProcessor;
@@ -140,7 +138,7 @@ public final class MessagesProcessor extends AbstractProcessor {
 					if (parsed == null) continue;
 
 					references.add(new Referencing(message, parsed.references()));
-					if (styled) new StyleCheck(report, Locale.forLanguageTag(locale)).check(message, parsed);
+					if (styled) new StyleCheck(report).check(message, parsed);
 				}
 				case GroupMethod nested -> check(nested.group());
 				case OpenGroupMethod opened -> openKeys.add(opened.key());

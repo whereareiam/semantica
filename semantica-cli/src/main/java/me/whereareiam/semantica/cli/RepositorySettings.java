@@ -194,7 +194,7 @@ final class RepositorySettings {
 		 *
 		 * @param prefix the prefix
 		 * @param policy the MiniMessage tags its texts may use
-		 * @param styled whether its texts mark words with named styles only, and a result by its one word
+		 * @param styled whether its texts mark words with named styles only, with plain words between them
 		 */
 		record Adventure(KeyPrefix prefix, TagPolicy policy, boolean styled) implements Markup {
 		}
