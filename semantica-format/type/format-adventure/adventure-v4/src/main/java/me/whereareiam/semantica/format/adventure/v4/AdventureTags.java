@@ -9,7 +9,10 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * MiniMessage's standard tags in Adventure 4.25, by group of the {@link TagPolicy}.
@@ -19,6 +22,12 @@ public final class AdventureTags implements MiniMessageTags {
 	 * The tags of Adventure 4.25.
 	 */
 	public static final AdventureTags INSTANCE = new AdventureTags();
+
+	/**
+	 * The tags whose argument is text a client acts on, where a value is its text. A tag that shows an argument, such
+	 * as a hover, reads it as MiniMessage, where a value is inserted as anywhere else.
+	 */
+	private static final Set<TagPolicy.Group> TEXT_ARGUMENTS = EnumSet.of(TagPolicy.Group.CLICK, TagPolicy.Group.INSERTION);
 
 	private final Map<TagPolicy.Group, TagResolver> resolvers = new EnumMap<>(TagPolicy.Group.class);
 
@@ -64,6 +73,23 @@ public final class AdventureTags implements MiniMessageTags {
 		TagResolver.Builder builder = TagResolver.builder();
 		resolvers.forEach((group, resolver) -> {
 			if (policy.allows(group)) builder.resolver(resolver);
+		});
+
+		return builder.build();
+	}
+
+	/**
+	 * Returns the resolver of {@link #resolver(TagPolicy)} with the values filled into what clicks and insertions hold.
+	 *
+	 * @param policy the policy
+	 * @param values fills the values into the text of a click or an insertion
+	 * @return the resolver
+	 */
+	@NotNull TagResolver resolver(@NotNull TagPolicy policy, @NotNull UnaryOperator<String> values) {
+		TagResolver.Builder builder = TagResolver.builder();
+		resolvers.forEach((group, resolver) -> {
+			if (!policy.allows(group)) return;
+			builder.resolver(TEXT_ARGUMENTS.contains(group) ? new FilledTags(resolver, values) : resolver);
 		});
 
 		return builder.build();

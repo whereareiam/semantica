@@ -36,6 +36,14 @@ The project decides the locale: a player's client locale, a locale a player chos
 | a `Message` | its message, with its own MiniMessage |
 | a `Value.Linked` | its content as a component of its own, which runs its `Value.Link` as a click event; its tags end where it ends |
 
+In the text a `click` or `insert` holds, a value is its plain text, whatever it contains. Put the argument in double quotes:
+
+```text
+<click:suggest_command:"/msg {name} ">{name}</click>
+```
+
+Without quotes, MiniMessage does not read the tag. An apostrophe right before `{` starts [quoted text](../../format/syntax/index.md), so `'{name}'` shows `{name}` as written. When the value makes the address of an `open_url` invalid, the text is shown without the click. A `hover` shows a value like any other text. In the arguments of other tags, such as a colour's, values are not filled in.
+
 `renderLines` splits the message at its line breaks, written as `\n` or as a list of strings in the file; each line is read as MiniMessage of its own, so a tag ends at the end of its line.
 
 ## Placeholders of a reader

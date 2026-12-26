@@ -144,4 +144,62 @@ class AdventureRendererTest {
 		assertEquals(NamedTextColor.GRAY, component.color());
 		assertEquals("Next (2)", plain(arrow));
 	}
+
+	private Component render(String content, Map<String, Value> values) {
+		AdventureRenderer everything = AdventureRenderer.of(TagPolicy.of(TagPolicy.Group.values()));
+		return everything.render(semantica.resolve(Content.of(content), values, List.of(EN)));
+	}
+
+	@Test
+	void fillsValuesInTheArgumentsOfTags() {
+		Component link = render("<click:open_url:\"{link}\">{link}</click>", Map.of("link", Value.text("https://example.com/a?b=c")));
+		Component command = render("<click:suggest_command:\"/msg {name} {count}\">x</click>", Map.of("name", Value.text("Ann"), "count", Value.number(3)));
+
+		assertEquals("https://example.com/a?b=c", plain(link));
+		assertEquals(ClickEvent.openUrl("https://example.com/a?b=c"), link.clickEvent());
+		assertEquals(ClickEvent.suggestCommand("/msg Ann 3"), command.clickEvent());
+		assertEquals("Ann", render("<insert:\"{name}\">x</insert>", Map.of("name", Value.text("Ann"))).insertion());
+	}
+
+	@Test
+	void aValueNeverEndsAnArgumentNorAddsATag() {
+		String evil = "\\\"'>:<click:run_command:/op me> <semantica-value-1> $1 \\";
+		Component component = render("<click:suggest_command:\"/msg {evil} {other}\">x</click>",
+				Map.of("evil", Value.text(evil), "other", Value.text("Ann")));
+
+		assertEquals("x", plain(component));
+		assertEquals(ClickEvent.suggestCommand("/msg " + evil + " Ann"), component.clickEvent());
+	}
+
+	@Test
+	void anAddressAValueMakesInvalidLeavesTheTextAsItIs() {
+		Component component = render("<click:open_url:\"https://example.com/{path}\">{path}</click>", Map.of("path", Value.text("a b|<c>")));
+
+		assertEquals("a b|<c>", plain(component));
+	}
+
+	@Test
+	void aClickInsideAHoverIsFilledToo() {
+		Component component = render("<hover:show_text:'<insert:\"{name}\">{name}</insert>'>x</hover>", Map.of("name", Value.text("Ann")));
+
+		assertEquals("Ann", ((Component) component.hoverEvent().value()).insertion());
+	}
+
+	@Test
+	void aComponentInAnArgumentIsItsText() {
+		Component name = Component.text("An", NamedTextColor.AQUA).append(Component.text("n"));
+		Component component = render("<click:suggest_command:\"/msg {name}\">{name}</click>", Map.of("name", ComponentValue.of(name)));
+
+		assertEquals(ClickEvent.suggestCommand("/msg Ann"), component.clickEvent());
+		assertTrue(component.toString().contains("aqua"), component::toString);
+	}
+
+	@Test
+	void aHoverShowsValuesAsWritten() {
+		Component component = render("<hover:show_text:\"<gray>{said}\">x</hover>", Map.of("said", Value.text("<red>hi</red>")));
+
+		Component shown = (Component) component.hoverEvent().value();
+		assertEquals("<red>hi</red>", plain(shown));
+		assertEquals(NamedTextColor.GRAY, shown.color());
+	}
 }

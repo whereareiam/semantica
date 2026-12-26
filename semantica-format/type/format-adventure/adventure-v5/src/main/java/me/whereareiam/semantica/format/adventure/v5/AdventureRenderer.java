@@ -20,11 +20,14 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Renders resolved messages to Adventure 5 components. Messages are MiniMessage, read with only the tags the
  * {@link TagPolicy} allows; values are inserted as placeholders, so text a player typed is shown as written and
- * never read as markup, and components are inserted as they are.
+ * never read as markup, and components are inserted as they are. In what a click or an
+ * insertion holds, such as a command, a value is its text.
  *
  * <pre>{@code
  * AdventureRenderer renderer = AdventureRenderer.of(TagPolicy.defaults());
@@ -45,17 +48,15 @@ import java.util.function.Supplier;
  */
 public final class AdventureRenderer implements Renderer<Component> {
 	private static final String PLACEHOLDER = "semantica-value-";
+	private static final Pattern PLACEHOLDERS = Pattern.compile("<" + PLACEHOLDER + "(\\d+)>");
+	private static final MiniMessage MINI_MESSAGE = MiniMessage.builder().tags(TagResolver.empty()).build();
 
 	private final TagPolicy policy;
 	private final PaletteSource palette;
-	private final MiniMessage miniMessage;
 
 	private AdventureRenderer(TagPolicy policy, PaletteSource palette) {
 		this.policy = Objects.requireNonNull(policy, "policy");
 		this.palette = palette;
-		this.miniMessage = MiniMessage.builder()
-				.tags(AdventureTags.INSTANCE.resolver(policy))
-				.build();
 	}
 
 	/**
@@ -203,6 +204,7 @@ public final class AdventureRenderer implements Renderer<Component> {
 	private Component render(List<ResolvedMessage.Part> parts, Rendering rendering) {
 		StringBuilder template = new StringBuilder();
 		List<TagResolver> values = new ArrayList<>();
+		List<String> texts = new ArrayList<>();
 
 		for (ResolvedMessage.Part part : parts) {
 			switch (part) {
@@ -210,20 +212,33 @@ public final class AdventureRenderer implements Renderer<Component> {
 				case ResolvedMessage.Filled filled -> {
 					String name = PLACEHOLDER + values.size();
 					values.add(Placeholder.component(name, component(filled)));
+					texts.add(filled.text());
 					template.append('<').append(name).append('>');
 				}
 				case ResolvedMessage.Linked linked -> {
 					String name = PLACEHOLDER + values.size();
 					values.add(Placeholder.component(name, render(linked.parts(), rendering).clickEvent(click(linked.link()))));
+					texts.add(linked.text());
 					template.append('<').append(name).append('>');
 				}
 			}
 		}
 
+		TagResolver tags = texts.isEmpty()
+				? AdventureTags.INSTANCE.resolver(policy)
+				: AdventureTags.INSTANCE.resolver(policy, argument -> fill(argument, texts));
+		values.addFirst(tags);
 		values.addAll(rendering.getTags());
 		if (policy.allows(TagPolicy.Group.STYLE)) values.add(palette.tags());
 
-		return miniMessage.deserialize(template.toString(), TagResolver.resolver(values));
+		return MINI_MESSAGE.deserialize(template.toString(), TagResolver.resolver(values));
+	}
+
+	private static String fill(String argument, List<String> texts) {
+		return PLACEHOLDERS.matcher(argument).replaceAll(match -> {
+			int index = Integer.parseInt(match.group(1));
+			return Matcher.quoteReplacement(index < texts.size() ? texts.get(index) : match.group());
+		});
 	}
 
 	private static ClickEvent click(Value.Link link) {
