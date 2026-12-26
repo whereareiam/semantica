@@ -265,7 +265,7 @@ class MessagesProcessorTest {
 				@Default("You are <bad>already</bad> in a guild.") Message inGuild();
 
 				@Topic("shop.topic.guild") @Kind(MessageKind.REFUSAL)
-				@Default("The guild is <bad>full of members</bad>.") Message full();
+				@Default("Your <bad>place</bad> <name>{guild}</name> is full.") Message full(String guild);
 
 				@Topic("shop.topic.guild") @Kind(MessageKind.REFUSAL)
 				@Default("You are in no guild.") Message notInGuild();
@@ -284,7 +284,7 @@ class MessagesProcessorTest {
 		assertTrue(styled.errors().contains("The REFUSAL shop.not-in-guild marks nothing as <bad>"), styled.errors());
 		assertTrue(styled.errors().contains("The WARNING shop.stays marks nothing as <warn>"), styled.errors());
 		assertTrue(styled.errors().contains("The default of shop.coloured uses <aqua>"), styled.errors());
-		assertTrue(styled.errors().contains("The default of shop.full marks more than one word in <bad>full of members</bad>"), styled.errors());
+		assertTrue(styled.errors().contains("In the default of shop.full, <bad>place</bad> touches <name>{guild}</name>"), styled.errors());
 	}
 
 	@Test

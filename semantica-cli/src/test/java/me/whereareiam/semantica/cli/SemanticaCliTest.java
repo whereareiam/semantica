@@ -198,7 +198,7 @@ class SemanticaCliTest {
 	}
 
 	@Test
-	void refusesAResultOfMoreThanOneWordWhereOnlyStylesAreAllowed() throws IOException {
+	void refusesTouchingColoursWhereOnlyStylesAreAllowed() throws IOException {
 		write("semantica.json", """
 				{
 				  "defaultLocale": "en",
@@ -209,13 +209,13 @@ class SemanticaCliTest {
 				  "products": { "intercept": ["game", "chat"] }
 				}
 				""");
-		write("en/game.json", "{ \"made\": \"It is now <good>yours</good>.\", \"left\": \"You were <bad>not removed</bad>.\" }");
-		write("en/chat.json", "{ \"made\": \"It is <good>yours now</good>.\" }");
-		write("ru/game.json", "{ \"made\": \"Он <good>теперь ваш</good>.\", \"left\": \"Вас <bad>не удалили</bad>.\" }");
+		write("en/game.json", "{ \"made\": \"The claim <name>{name}</name> is <good>yours now</good>.\" }");
+		write("en/chat.json", "{ \"made\": \"<name>{name}</name> <good>made</good>\" }");
+		write("ru/game.json", "{ \"made\": \"Участок <name>{name}</name> <good>теперь ваш</good>.\" }");
 
 		assertEquals(1, run(Map.of(), "check", folder.toString()));
 		String output = out.toString(StandardCharsets.UTF_8);
-		assertTrue(output.contains("<good>теперь ваш</good> marks more than the one word that says the result"), output);
+		assertTrue(output.contains("<name>{name}</name> touches <good>теперь ваш</good>; put a plain word between them"), output);
 		assertTrue(output.contains("1 errors"), output);
 	}
 
