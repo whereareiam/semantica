@@ -2,14 +2,14 @@
 
 # plugins
 shadow = "9.3.0"
-toolkit = "0.3.0"
+toolkit = "0.4.0"
 freefair = "9.5.0"
 
 # compile time processing
 lombok = "1.18.42"
 
 # general
-configura = "2.1.0"
+configura = "3.0.0"
 jackson = "2.20.0"
 icu4j = "79.1"
 # The oldest ICU4J Semantica supports: Minecraft 1.21.1 holds its game to 73.2 (module-icu tests on it)
