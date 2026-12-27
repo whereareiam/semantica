@@ -100,12 +100,15 @@ A text marks its words by what they are, and a `Palette` says how each looks, so
 
 ### Plain words between colours
 
-Two coloured words that touch read as one, so a plain word stands between them, and a result stays short:
+A text begins with a plain word. Two coloured words that touch read as one, so a plain word stands between them, and a result stays short:
 
 | Write | Not | Why |
 | --- | --- | --- |
+| `That name is <bad>taken</bad> by another guild.` | `<bad>Another</bad> guild has that name.` | the first word is coloured |
 | `You <good>made</good> the guild <name>{guild}</name>.` | `You <good>made</good> <name>{guild}</name>.` | two colours touch |
 | `You are <bad>already</bad> in a guild.` | `You are <bad>in a guild already</bad>.` | `<good>`, `<warn>` and `<bad>` mark at most three words |
+
+Some texts begin in colour because the colour names what they are about: a line about what a player did (`<player>{name}</player> joined`), and the row of a list, which is indented (`  <name>{world}</name>: {areas}`). A state or a button, `<good>running</good>`, has no plain word at all and stands in another text.
 
 A comma or another sign between two colours is enough, and so is a new line. `<text>`, `<soft>`, `<topic>`, `<bar>` and `<heading>` are the frame of a text and count as plain. A value or a reference counts as one word.
 

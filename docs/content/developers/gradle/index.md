@@ -63,4 +63,4 @@ Run ./gradlew translationsExport and commit the result.
 | --- | --- | --- |
 | `translations` | `translations` | The folder of the product's translations. |
 | `locale` | `en` | The locale the `@Default`s are written in, and so the folder the processor writes and the files are exported to. |
-| `styled` | `false` | Whether the `@Default`s use [named styles](../adventure/index.md#named-styles) only, with [plain words between them](../adventure/index.md#plain-words-between-colours), `<bad>` in every refusal, `<warn>` in every warning and a `<topic>` line above every farewell. |
+| `styled` | `false` | Whether the `@Default`s use [named styles](../adventure/index.md#named-styles) only, with [plain words before and between them](../adventure/index.md#plain-words-between-colours), `<bad>` in every refusal, `<warn>` in every warning and a `<topic>` line above every farewell. |

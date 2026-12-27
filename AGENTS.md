@@ -38,7 +38,7 @@ When changing behavior:
 - `semantica-format/common` (project `:semantica-format:common`, artifact `format-common`)
   `Renderer` and `PlainRenderer`. Depends on the api only.
 - `semantica-format/type/format-adventure/common` (project `:format-adventure-common`)
-  `TagPolicy`, `StyleTag` and `Palette` (named styles and their looks), `MarkupCheck`, `ColorCheck` (plain words between colours), `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
+  `TagPolicy`, `StyleTag` and `Palette` (named styles and their looks), `MarkupCheck`, `ColorCheck` (plain words before and between colours), `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
 - `semantica-format/type/format-adventure/adventure-v4` (project `:format-adventure-v4`)
   `AdventureRenderer` (with `Rendering`, a reader's placeholders for literal parts), `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue` for Adventure 4.25 (BungeeCord and Spigot through adventure-platform 4.x), `compileOnly`. Same code as v5 against 4.x: virtual components for named arguments, every MiniMessage tag.
 - `semantica-format/type/format-adventure/adventure-v5` (project `:format-adventure-v5`)
