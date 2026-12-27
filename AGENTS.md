@@ -11,7 +11,7 @@ When changing behavior:
 - values a program gives are never read as markup or as part of a message; a format inserts them as data, and a `Rendering`'s placeholders apply to literal parts only
 - a declared message's key never appears as a string in a project's code: `@Messages` interfaces and `Content.of(Message)` name it
 - a lookup never throws because of translations: report an issue and fall back
-- every locale chain ends with the default locale, then the root locale (`Locale.ROOT`, `und`, the folder `all`): messages that are the same in every language; they never count as a translation in the checks, and their formats follow the locale asked for
+- every locale chain ends with the default locale, then the root locale (`Locale.ROOT`, `und`, the folder `all`): messages that are the same in every language; they never count as a translation in the checks, their formats follow the locale asked for, and one that is not left out hides what the layers below its own have for its key in any locale
 - the catalog is immutable and replaced in one write; nothing a lookup holds changes under it
 - what the format specifies (`docs/content/format/`) and the conformance cases (`semantica-testing/src/main/resources/conformance/`) change together; the TypeScript `feature-i18n` follows them
 - markup belongs to each text format, never to the translation format

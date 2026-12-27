@@ -3,7 +3,7 @@ title: Layers and sources
 description: Where translations come from, which wins, and how plugins add and remove their own.
 ---
 
-A Semantica instance merges layers. Each layer has a source, which reads translations, a priority and optionally an owner. For each key and locale, the layer with the highest priority that has the key wins; between equal priorities, the layer added last wins.
+A Semantica instance merges layers. Each layer has a source, which reads translations, a priority and optionally an owner. For each key and locale, the layer with the highest priority that has the key wins; between equal priorities, the layer added last wins. A message of the [root locale](../../format/fallback/index.md#the-root-locale) is the same in every language, so it also wins over what the layers below its own have for the key, in every locale.
 
 | Priority | Constant | For |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ FileSource languages = FileSource.of(dataFolder.resolve("languages"), configura)
 
 Saving files reloads the layer once things have been quiet for a moment. A folder that does not exist has no translations and is read once it is created.
 
-The folder `all` holds messages that are the same in every language, the root locale, such as one an administrator writes to link a plugin's key to the organisation's texts: `identica.login.failed: "{@game.prefix} {@game.account.login-failed}"`. Name it otherwise with `FileSource.of(folder, configura, "neutral")`. A source of your own puts such messages under `Locale.ROOT`.
+The folder `all` holds messages that are the same in every language, the root locale, such as one an administrator writes to link a plugin's key to the organisation's texts: `identica.login.failed: "{@game.prefix} {@game.account.login-failed}"`. Readers then see the organisation's text in their own language and no longer the one the plugin's jar declares, a layer below. Name it otherwise with `FileSource.of(folder, configura, "neutral")`. A source of your own puts such messages under `Locale.ROOT`.
 
 A locale may also be [one file](../../format/files/index.md#locale-files), `languages/en.yml`, whose first names are what the files of `languages/en/` would be called.
 

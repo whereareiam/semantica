@@ -100,18 +100,14 @@ class ConformanceTest {
 	}
 
 	private static Semantica semantica(JsonNode suite, List<Issue> reported) {
-		MemorySource source = new MemorySource("conformance");
-		for (Map.Entry<String, JsonNode> locale : suite.path("messages").properties()) {
-			for (Map.Entry<String, JsonNode> message : locale.getValue().properties())
-				source.put(Locale.forLanguageTag(locale.getKey()), message.getKey(), message.getValue().asText());
-		}
-
 		Semantica.Builder builder = Semantica.builder()
 				.syntax(new IcuSyntax())
 				.defaultLocale(Locale.forLanguageTag(suite.get("defaultLocale").asText()))
-				.layer(Layer.of(source))
 				.issues(reported::add)
 				.watch(false);
+
+		if (suite.has("messages")) builder.layer(layer(suite.get("messages")));
+		suite.path("layers").forEach(messages -> builder.layer(layer(messages)));
 
 		for (Map.Entry<String, JsonNode> fallback : suite.path("fallbacks").properties()) {
 			List<Locale> targets = new ArrayList<>();
@@ -124,6 +120,16 @@ class ConformanceTest {
 		if (limits.has("maxLength")) builder.maxLength(limits.get("maxLength").asInt());
 
 		return builder.build();
+	}
+
+	private static Layer layer(JsonNode messages) {
+		MemorySource source = new MemorySource("conformance");
+		for (Map.Entry<String, JsonNode> locale : messages.properties()) {
+			for (Map.Entry<String, JsonNode> message : locale.getValue().properties())
+				source.put(Locale.forLanguageTag(locale.getKey()), message.getKey(), message.getValue().asText());
+		}
+
+		return Layer.of(source);
 	}
 
 	private static Message message(String key, JsonNode values) {

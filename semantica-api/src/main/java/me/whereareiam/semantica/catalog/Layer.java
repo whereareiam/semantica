@@ -6,15 +6,19 @@ import me.whereareiam.semantica.source.Source;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Locale;
 import java.util.Objects;
 
 /**
  * One source of translations in a Semantica instance, with its priority and, optionally, its owner.
  *
  * <p>Semantica merges layers per key and locale: of all layers that have a key in a locale, the one with the
- * highest priority wins; between equal priorities, the one added last wins. A layer with an owner can be
- * removed with all other layers of that owner in one step, which is how a plugin's translations leave when it
- * stops.</p>
+ * highest priority wins; between equal priorities, the one added last wins. A message of the root locale
+ * ({@link Locale#ROOT}) is the same in every language, so it also wins over what the layers below its own have
+ * for its key in any locale.</p>
+ *
+ * <p>A layer with an owner can be removed with all other layers of that owner in one step, which is how a
+ * plugin's translations leave when it stops.</p>
  *
  * <pre>{@code
  * Layer.of(HttpSource.builder(bundles).product("intercept").build(), Layer.SHARED);   // the organisation's bundles
