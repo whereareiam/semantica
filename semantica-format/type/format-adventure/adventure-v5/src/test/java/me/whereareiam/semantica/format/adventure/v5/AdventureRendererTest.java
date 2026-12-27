@@ -145,6 +145,35 @@ class AdventureRendererTest {
 		assertEquals("Next (2)", plain(arrow));
 	}
 
+	@Test
+	void showsOneFullStopPastTagsThatShowNothing() {
+		Map<String, Value> cheats = Map.of("reason", Value.text("Cheats."));
+		Map<String, Value> component = Map.of("reason", ComponentValue.of(Component.text("Cheats.", NamedTextColor.AQUA)));
+
+		assertEquals("Reason: Cheats. Bye", plain(render("Reason: <name>{reason}</name>. Bye", cheats)));
+		assertEquals("Reason: Cheats.", plain(render("<gray>Reason: <gold>{reason}<reset><gray>.", component)));
+		assertEquals("Reason: Cheats.", plain(render("Reason: <{tone, select, red {red} other {gold}}>{reason}</{tone, select, red {red} other {gold}}>.", cheats)));
+		assertEquals("Loading Cheats....", plain(render("Loading {reason}<red>.<gold>.<yellow>.", cheats)));
+	}
+
+	@Test
+	void keepsTheFullStopAfterATagThatShowsSomething() {
+		Map<String, Value> cheats = Map.of("reason", Value.text("Cheats."));
+
+		assertEquals("Cheats.\n.", plain(render("{reason}<newline>.", cheats)));
+		assertEquals("Cheats.</gren>.", plain(render("{reason}</gren>.", cheats)));
+	}
+
+	@Test
+	void showsOneFullStopOnEachLineAndAfterALinkedValue() {
+		Value rules = Value.linked(Value.text("rules etc."), Value.Link.runCommand("/rules"));
+		Content content = Content.of("<gray>See <gold>{rules}</gold>.\n<gray>Then <gold>{rules}</gold>.");
+
+		List<Component> lines = renderer.renderLines(semantica.resolve(content, Map.of("rules", rules), List.of(EN)));
+
+		assertEquals(List.of("See rules etc.", "Then rules etc."), lines.stream().map(AdventureRendererTest::plain).toList());
+	}
+
 	private Component render(String content, Map<String, Value> values) {
 		AdventureRenderer everything = AdventureRenderer.of(TagPolicy.of(TagPolicy.Group.values()));
 		return everything.render(semantica.resolve(Content.of(content), values, List.of(EN)));

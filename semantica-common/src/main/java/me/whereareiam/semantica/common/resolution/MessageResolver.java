@@ -159,14 +159,13 @@ public final class MessageResolver {
 	}
 
 	/**
-	 * One resolution: the parts written so far and their length.
+	 * One resolution: the parts written so far, each text of a message, a branch or a reference apart, and their length.
 	 */
 	private final class Expansion {
 		private final Catalog catalog;
 		private final List<Locale> chain;
 		private final Consumer<Issue> issues;
 		private final List<Part> parts = new ArrayList<>();
-		private final StringBuilder literal = new StringBuilder();
 		private int length;
 
 		private Expansion(Catalog catalog, List<Locale> chain, Consumer<Issue> issues) {
@@ -180,7 +179,6 @@ public final class MessageResolver {
 				throw new LimitExceeded(Issue.Kind.DEPTH_LIMIT, "References and nested texts go deeper than " + maxDepth);
 
 			nodes(entry, entry.message(), values, null, depth);
-			flush();
 		}
 
 		private void nodes(Catalog.Entry entry, ParsedMessage message, Map<String, Value> values, @Nullable Count count, int depth) {
@@ -219,10 +217,8 @@ public final class MessageResolver {
 
 		// The content's parts, resolved in place, then taken out and put back as one linked part.
 		private void linked(Catalog.Entry entry, Argument argument, Value.Linked linked, int depth) {
-			flush();
 			int start = parts.size();
 			fill(entry, argument, linked.content(), depth);
-			flush();
 
 			List<Part> content = parts.subList(start, parts.size());
 			ResolvedMessage.Linked part = new ResolvedMessage.Linked(content, linked.link());
@@ -239,10 +235,7 @@ public final class MessageResolver {
 				formatted = value.plain();
 			}
 
-			flush();
-			ResolvedMessage.Filled part = new ResolvedMessage.Filled(argument.name(), value, formatted, argument.format(), argument.style());
-			grow(part.text().length());
-			parts.add(part);
+			add(new ResolvedMessage.Filled(argument.name(), value, formatted, argument.format(), argument.style()));
 		}
 
 		private void nested(Catalog.Entry entry, Message nested, int depth) {
@@ -318,10 +311,7 @@ public final class MessageResolver {
 			Value value = authority.answer(message, chain.getFirst());
 			if (value == null) return false;
 
-			flush();
-			ResolvedMessage.Filled part = answer(message.getKey(), value);
-			grow(part.text().length());
-			parts.add(part);
+			add(answer(message.getKey(), value));
 			return true;
 		}
 
@@ -338,21 +328,15 @@ public final class MessageResolver {
 		}
 
 		private void append(String text) {
-			grow(text.length());
-			literal.append(text);
+			add(new ResolvedMessage.Literal(text));
 		}
 
-		private void grow(int added) {
-			length += added;
+		private void add(Part part) {
+			length += part.text().length();
 			if (length > maxLength)
 				throw new LimitExceeded(Issue.Kind.SIZE_LIMIT, "The resolved message grows past " + maxLength + " characters");
-		}
 
-		private void flush() {
-			if (literal.isEmpty()) return;
-
-			parts.add(new ResolvedMessage.Literal(literal.toString()));
-			literal.setLength(0);
+			parts.add(part);
 		}
 	}
 

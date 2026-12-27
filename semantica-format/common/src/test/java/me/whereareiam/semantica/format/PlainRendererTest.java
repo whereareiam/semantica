@@ -37,4 +37,16 @@ class PlainRendererTest {
 		assertEquals("Page 1 Next", PlainRenderer.withoutTags().render(linked));
 		assertEquals("Page 1 <gold>Next</gold>", PlainRenderer.asWritten().render(linked));
 	}
+
+	@Test
+	void showsOneFullStopPastATagItRemoves() {
+		ResolvedMessage banned = new ResolvedMessage("k", Locale.ENGLISH, List.of(
+				new ResolvedMessage.Literal("Reason: <name>"),
+				new ResolvedMessage.Filled("reason", Value.text("Cheats."), "Cheats.", ParsedMessage.Argument.Format.NONE, null),
+				new ResolvedMessage.Literal("</name>. Bye")
+		), true);
+
+		assertEquals("Reason: Cheats. Bye", PlainRenderer.withoutTags().render(banned));
+		assertEquals("Reason: <name>Cheats.</name>. Bye", PlainRenderer.asWritten().render(banned));
+	}
 }

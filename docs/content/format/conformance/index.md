@@ -36,7 +36,7 @@ The cases in `semantica-testing/src/main/resources/conformance/` describe the fo
 | `issues` | Exactly the issues found while loading, by kind, locale and key. |
 | `cases[].key`, `cases[].locale` | The text asked for, in one requested locale. |
 | `cases[].values` | Values: a JSON number (integral numbers are integers, others decimals), string or boolean, or `{"text": {"key": ..., "values": {...}}}` for a nested text. |
-| `cases[].expected` | The resolved message as plain text: the text as written, with values formatted. |
+| `cases[].expected` | The resolved message as plain text, with values formatted and markup as written. |
 | `cases[].resolvedLocale` | Optional: the locale the message was taken from. |
 | `cases[].issues` | Exactly the issues found while resolving this case, by kind and key. Each case starts from freshly loaded messages. |
 

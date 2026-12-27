@@ -24,7 +24,7 @@ When changing behavior:
 ### Module Map
 
 - `semantica-api`
-  Contracts and models: `Message` (a key, its values, its `MessageKind` and topic), `Value` (the kinds a value is of, `Joined` lists and `Linked` clickable values among them; a format adds its own `Value.Rendered`), `Content` (a config's text, which may hold `{@key}` references), `declaration/` (`Messages`, `Default`, `Kind`, `Topic`, `Segment`, `KeySegment`, read by the processor), `KeyPrefix` (whole-segment key prefixes), `catalog/Catalog` and `Layer`, `source/Source`, `locale/LocaleChain`, `message/ParsedMessage` and `ResolvedMessage`, `syntax/Syntax`, `issue/Issue` and `Check`, `exception/SyntaxException`. No Jackson, no Configura, no ICU.
+  Contracts and models: `Message` (a key, its values, its `MessageKind` and topic), `Value` (the kinds a value is of, `Joined` lists and `Linked` clickable values among them; a format adds its own `Value.Rendered`), `Content` (a config's text, which may hold `{@key}` references), `declaration/` (`Messages`, `Default`, `Kind`, `Topic`, `Segment`, `KeySegment`, read by the processor), `KeyPrefix` (whole-segment key prefixes), `catalog/Catalog` and `Layer`, `source/Source`, `locale/LocaleChain`, `message/ParsedMessage`, `ResolvedMessage` (its parts as a reader sees them, with one full stop where two texts meet) and `Markup` (what a text format looks past for that), `syntax/Syntax`, `issue/Issue` and `Check`, `exception/SyntaxException`. No Jackson, no Configura, no ICU.
 - `semantica-common`
   `Semantica` (the instance and its builder) and the engine: `catalog` (`CatalogBuilder`, `ReferenceAnalysis`), `check` (`PluralFormCheck`, `UnknownKeyCheck`, `ArgumentCheck`), `resolution` (`MessageResolver`, `ValueFormatter`, `ContentParser`, which keeps parsed contents by their text). ICU4J for CLDR plural rules and formats.
 - `semantica-configura`
@@ -38,7 +38,7 @@ When changing behavior:
 - `semantica-format/common` (project `:semantica-format:common`, artifact `format-common`)
   `Renderer` and `PlainRenderer`. Depends on the api only.
 - `semantica-format/type/format-adventure/common` (project `:format-adventure-common`)
-  `TagPolicy`, `StyleTag` and `Palette` (named styles and their looks), `MarkupCheck`, `ColorCheck` (plain words before and between colours), `MiniMessageTags`, `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
+  `TagPolicy`, `StyleTag` and `Palette` (named styles and their looks), `MarkupCheck`, `ColorCheck` (plain words before and between colours), `MiniMessageTags`, `MiniMessageMarkup` (the tags that show nothing themselves), `MinecraftLocales`: what both Adventure adapters share, without Adventure types.
 - `semantica-format/type/format-adventure/adventure-v4` (project `:format-adventure-v4`)
   `AdventureRenderer` (with `Rendering`, a reader's placeholders for literal parts), `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue` for Adventure 4.25 (BungeeCord and Spigot through adventure-platform 4.x), `compileOnly`. Same code as v5 against 4.x: virtual components for named arguments, every MiniMessage tag.
 - `semantica-format/type/format-adventure/adventure-v5` (project `:format-adventure-v5`)
@@ -79,7 +79,7 @@ When changing behavior:
 
 ### API Surfaces
 
-- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `SemanticaModule`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck`, `ColorCheck`, `MiniMessageTags`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
+- `semantica-api` is the public API surface, together with the public types of the other modules that projects use (`Semantica`, `Authority`, `IcuSyntax`, `SemanticaModule`, `FileSource`, `ClasspathSource`, `MessagesProcessor` and its option, `HttpSource`, `BundleLayout`, `Manifest`, `Bundle`, `Renderer`, `PlainRenderer`, `TagPolicy`, `StyleTag`, `Palette`, `MarkupCheck`, `ColorCheck`, `MiniMessageTags`, `MiniMessageMarkup`, `MinecraftLocales`, and in both Adventure adapters `AdventureRenderer`, `Rendering`, `AdventureTags`, `AdventureTranslator`, `AdventureAuthority`, `TextArgument`, `TranslatableMessage`, `ComponentValue`; `MemorySource`, `IssueAssert`).
 - `CatalogBuilder`, `MessageResolver`, `ValueFormatter`, `ContentParser` and the engine's checks are public for packaging only; projects do not call them.
 - Public API changes are compatibility-sensitive. Public API code has complete Javadocs.
 

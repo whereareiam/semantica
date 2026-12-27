@@ -270,4 +270,19 @@ class SemanticaTest {
 		assertEquals(link, linked.link());
 		assertEquals(List.of("<gold>Next (", "2", ")"), linked.parts().stream().map(ResolvedMessage.Part::text).toList());
 	}
+
+	@Test
+	void aLinkedValueThatEndsInAFullStopEndsTheSentence() {
+		Semantica semantica = builder()
+				.layer(Layer.of(new MemorySource("m")
+						.put(EN, "rules", "the rules of {guild}")
+						.put(EN, "line", "Read {rules}.")))
+				.build();
+
+		ResolvedMessage message = semantica.resolve(Message.of("line")
+				.with("rules", Value.linked(Value.nested(Message.of("rules").with("guild", "Foxes Inc.")), Value.Link.runCommand("/rules"))), EN);
+
+		assertEquals("Read the rules of Foxes Inc.", message.plain());
+		assertEquals(2, message.getParts().size());
+	}
 }
