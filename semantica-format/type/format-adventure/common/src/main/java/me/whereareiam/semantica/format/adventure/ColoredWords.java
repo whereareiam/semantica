@@ -16,13 +16,26 @@ import java.util.regex.Pattern;
  *
  * @param style   the style that colours them
  * @param text    the words, without tags
+ * @param first   whether they hold the first word of the text
  * @param touches whether nothing but space stands between them and the coloured words before them on the line
  */
-record ColoredWords(@NotNull StyleTag style, @NotNull String text, boolean touches) {
+record ColoredWords(@NotNull StyleTag style, @NotNull String text, boolean first, boolean touches) {
 	private static final Set<StyleTag> COLORED = EnumSet.of(StyleTag.PLAYER, StyleTag.NUMBER, StyleTag.NAME, StyleTag.COMMAND,
 			StyleTag.GOOD, StyleTag.WARN, StyleTag.BAD);
 	private static final Pattern TAG = Pattern.compile("(?<!\\\\)<(/?)([a-zA-Z]+)[^<>]*>");
 	private static final Set<String> LINES = Set.of("newline", "br");
+	private static final Pattern SPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
+	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}{#]");
+
+	/**
+	 * Counts the words of a text, coloured or not. A sign alone, such as a bullet, is none.
+	 *
+	 * @param text the text with its tags
+	 * @return how many words it has
+	 */
+	static int count(@NotNull String text) {
+		return (int) SPACE.splitAsStream(TAG.matcher(text).replaceAll(" ")).filter(word -> WORD.matcher(word).find()).count();
+	}
 
 	/**
 	 * Finds the coloured words of a text.
@@ -57,6 +70,7 @@ record ColoredWords(@NotNull StyleTag style, @NotNull String text, boolean touch
 		private final List<ColoredWords> found = new ArrayList<>();
 		private final Deque<StyleTag> open = new ArrayDeque<>();
 		private final StringBuilder run = new StringBuilder();
+		private boolean begun;
 		private boolean touching;
 
 		void tag(String name, boolean closing) {
@@ -87,8 +101,10 @@ record ColoredWords(@NotNull StyleTag style, @NotNull String text, boolean touch
 				touching &= !words.contains("\n");
 				return;
 			}
-			if (colored) found.add(new ColoredWords(open.peek(), words, touching && !startsOnNewLine(words)));
+			boolean word = count(words) > 0;
+			if (colored) found.add(new ColoredWords(open.peek(), words, word && !begun, touching && !startsOnNewLine(words)));
 
+			begun |= word;
 			touching = colored && !endsLine(words);
 		}
 

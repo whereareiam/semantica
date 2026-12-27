@@ -12,9 +12,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Checks that a default marks its words with named styles only, with plain words between them, that a refusal says in its
- * own style what was refused, and a warning what to take care of, and that a farewell opens with what happened, above
- * its sentence.
+ * Checks that a default marks its words with named styles only, with plain words before and between them, that a refusal
+ * says in its own style what was refused, and a warning what to take care of, and that a farewell opens with what
+ * happened, above its sentence.
  */
 @RequiredArgsConstructor
 final class StyleCheck {

@@ -15,11 +15,10 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
 
 /**
- * Checks that the coloured words of a text can be told apart: plain words stand between two of them, and
- * {@code <good>}, {@code <warn>} and {@code <bad>} mark at most {@value #LONGEST} words.
+ * Checks that the coloured words of a text can be told apart: a text begins with a plain word, plain words stand between
+ * two coloured ones, and {@code <good>}, {@code <warn>} and {@code <bad>} mark at most {@value #LONGEST} words.
  *
  * <pre>
  * You {@code <good>}made{@code </good>} the guild {@code <name>}{guild}{@code </name>}.
@@ -27,6 +26,10 @@ import java.util.regex.Pattern;
  *
  * <p>{@code <text>}, {@code <soft>}, {@code <topic>}, {@code <bar>} and {@code <heading>} are the frame of a text and
  * count as plain. A value or a reference counts as one word.</p>
+ *
+ * <p>A text may begin with a {@code <player>}, for a line about what that player did, and with any name or number where
+ * it is indented, as the row of a list is. A text without a plain word, such as a state or a button, is a part of
+ * another text.</p>
  */
 public final class ColorCheck implements Check {
 	/**
@@ -35,8 +38,6 @@ public final class ColorCheck implements Check {
 	public static final int LONGEST = 3;
 
 	private static final Set<StyleTag> RESULTS = EnumSet.of(StyleTag.GOOD, StyleTag.WARN, StyleTag.BAD);
-	private static final Pattern SPACE = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
-	private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}{#]");
 
 	private final Predicate<String> keys;
 
@@ -74,9 +75,14 @@ public final class ColorCheck implements Check {
 	public static @NotNull Set<String> problems(@NotNull ParsedMessage message) {
 		Set<String> problems = new LinkedHashSet<>();
 		for (String text : variants(message)) {
+			List<ColoredWords> colored = ColoredWords.of(text);
+			boolean plain = ColoredWords.count(text) > colored.stream().mapToInt(words -> ColoredWords.count(words.text())).sum();
+
 			ColoredWords previous = null;
-			for (ColoredWords words : ColoredWords.of(text)) {
-				if (RESULTS.contains(words.style()) && words(words.text()) > LONGEST)
+			for (ColoredWords words : colored) {
+				if (plain && words.first() && !mayBegin(words.style(), text))
+					problems.add(words + " begins the text; put a plain word before it");
+				if (RESULTS.contains(words.style()) && ColoredWords.count(words.text()) > LONGEST)
 					problems.add(words + " marks more than " + LONGEST + " words; mark those that say the result");
 				if (previous != null && words.touches())
 					problems.add(previous + " touches " + words + "; put a plain word between them");
@@ -85,6 +91,16 @@ public final class ColorCheck implements Check {
 		}
 
 		return problems;
+	}
+
+	/**
+	 * Tells whether a text may begin with words of a style: a line about what a player did with the player, and the row of
+	 * a list, which is indented, with what it lists.
+	 */
+	private static boolean mayBegin(StyleTag style, String text) {
+		if (style == StyleTag.PLAYER) return true;
+
+		return !RESULTS.contains(style) && Character.isWhitespace(text.charAt(0));
 	}
 
 	/**
@@ -97,7 +113,7 @@ public final class ColorCheck implements Check {
 		for (ParsedMessage.Node node : message.getNodes()) {
 			List<String> choice = choices(node);
 			choices.add(choice);
-			longest.add(choice.stream().max(Comparator.comparingInt(ColorCheck::words)).orElse(""));
+			longest.add(choice.stream().max(Comparator.comparingInt(ColoredWords::count)).orElse(""));
 		}
 
 		Set<String> variants = new LinkedHashSet<>();
@@ -122,9 +138,5 @@ public final class ColorCheck implements Check {
 			case ParsedMessage.Plural plural -> plural.branches().values().stream().flatMap(branch -> variants(branch).stream()).toList();
 			case ParsedMessage.Select select -> select.branches().values().stream().flatMap(branch -> variants(branch).stream()).toList();
 		};
-	}
-
-	private static int words(String text) {
-		return (int) SPACE.splitAsStream(text).filter(word -> WORD.matcher(word).find()).count();
 	}
 }

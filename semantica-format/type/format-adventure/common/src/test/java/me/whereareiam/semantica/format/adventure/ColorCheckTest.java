@@ -28,11 +28,40 @@ class ColorCheckTest {
 			"<name>{name}</name>\n<good>made</good>",
 			"<name>{name}</name><newline><good>made</good>",
 			"<name>{name}\n</name><good>made</good>",
-			"{n, plural, =0 {<good>no</good> area} one {<bad>#</bad> area} other {<bad>#</bad> areas}} of <name>{name}</name>",
+			"There {n, plural, =0 {is <good>no</good> area} one {is <bad>#</bad> area} other {are <bad>#</bad> areas}} of <name>{name}</name>",
 			"Write \\<bad>one two three four\\</bad>."
 	})
 	void acceptsColoursWithPlainWordsBetween(String text) {
 		assertEquals(List.of(), problems(text));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {
+			"<good>running</good>",
+			"<command>[OPEN]</command>",
+			" <bar>▪</bar> <name>{name}</name> <soft>{version}</soft> {state}",
+			"  <number>{n}</number> areas of <name>{name}</name>",
+			" <bad>☠</bad> <soft>{cause}</soft>",
+			"<player>{player}</player> made the advancement {title}",
+			"<heading>Arbor</heading> <bar>[{version}]</bar>",
+			"<soft>It is over.</soft>",
+			"{state}: <name>{name}</name>"
+	})
+	void acceptsWhatMayBeginInColour(String text) {
+		assertEquals(List.of(), problems(text));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', textBlock = """
+			<good>Made</good> the guild <name>{name}</name>.            | <good>Made</good>
+			<text><bad>Not yet</bad>: {stage}</text>                    | <bad>Not yet</bad>
+			- <bad>Only</bad> the owner may.                            | <bad>Only</bad>
+			<name>{name}</name> is <good>yours</good>.                  | <name>{name}</name>
+			' <bar>▪</bar> <warn>Slow</warn> area <name>{name}</name>'  | <warn>Slow</warn>
+			{n, plural, =0 {No} other {<number>#</number>}} areas       | <number>#</number>
+			""")
+	void reportsAColouredFirstWord(String text, String first) {
+		assertEquals(List.of(first + " begins the text; put a plain word before it"), problems(text));
 	}
 
 	@ParameterizedTest
@@ -41,8 +70,8 @@ class ColorCheckTest {
 			<name>{name}</name><number>{n}</number>                      | <name>{name}</name> | <number>{n}</number>
 			<GOOD>made</GOOD> <soft> </soft><name>{name}</name>          | <good>made</good> | <name>{name}</name>
 			<bad>no <name>{name}</name></bad>                            | <bad>no </bad> | <name>{name}</name>
-			<name>{name}</name> {n, plural, one {is} other {<bad>#</bad>}} | <name>{name}</name> | <bad>#</bad>
-			<name>{name}</name>{n, plural, =0 {} other { of #}} <bad>x</bad> | <name>{name}</name> | <bad>x</bad>
+			Of <name>{name}</name> {n, plural, one {is} other {<bad>#</bad>}} | <name>{name}</name> | <bad>#</bad>
+			In <name>{name}</name>{n, plural, =0 {} other { of #}} <bad>x</bad> | <name>{name}</name> | <bad>x</bad>
 			""")
 	void reportsColoursThatTouch(String text, String first, String second) {
 		assertEquals(List.of(first + " touches " + second + "; put a plain word between them"), problems(text));
@@ -61,8 +90,8 @@ class ColorCheckTest {
 	void reportsEachLocalesTextsBelowItsKeys() {
 		Locale russian = Locale.forLanguageTag("ru");
 		try (Semantica semantica = semantica(new MemorySource("test")
-				.put(EN, "game.made", "<name>{name}</name> is <good>yours</good>.")
-				.put(russian, "game.made", "<name>{name}</name> <good>ваш</good>.")
+				.put(EN, "game.made", "The claim <name>{name}</name> is <good>yours</good>.")
+				.put(russian, "game.made", "Приват <name>{name}</name> <good>ваш</good>.")
 				.put(EN, "web.made", "<name>{name}</name> <good>made</good>."))) {
 			List<Issue> issues = new ColorCheck(key -> key.startsWith("game.")).check(semantica.getCatalog());
 
