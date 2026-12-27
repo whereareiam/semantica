@@ -1,5 +1,7 @@
 package me.whereareiam.semantica.cli;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import me.whereareiam.semantica.source.http.Bundle;
 import me.whereareiam.semantica.source.http.Manifest;
 import org.junit.jupiter.api.Test;
@@ -91,6 +93,60 @@ class SemanticaCliTest {
 		assertTrue(output.contains("error: source de other.x.a"), output);
 		assertTrue(output.contains("no bundle carries it"), output);
 		assertTrue(output.contains("::error file=" + folder.resolve("ru/game/menu.json") + ",title=markup::ru game.menu.title"), output);
+	}
+
+	@Test
+	void writesItsIssuesAsJson(@TempDir Path outside) throws IOException {
+		writeRepository();
+		write("ru/website/home.json", "{\"title\": \"Главная\", \"unit\": \"Единицы\"}");
+		write("de/website/home.json", "{");
+		Path file = outside.resolve("found/issues.json");
+
+		assertEquals(1, run(Map.of(), "check", folder.toString(), "--issues", file.toString()), err::toString);
+
+		JsonNode issues = new ObjectMapper().readTree(file.toFile()).path("issues");
+		assertEquals(2, issues.size(), issues::toPrettyString);
+
+		JsonNode unreadable = issues.get(0);
+		assertEquals("error", unreadable.path("severity").asText());
+		assertEquals("source", unreadable.path("kind").asText());
+		assertTrue(unreadable.path("key").isNull(), unreadable::toPrettyString);
+		assertEquals("de/website/home.json", unreadable.path("origin").asText());
+
+		JsonNode mismatch = issues.get(1);
+		assertEquals("argument-mismatch", mismatch.path("kind").asText());
+		assertEquals("website.home.unit", mismatch.path("key").asText());
+		assertEquals("ru", mismatch.path("locale").asText());
+		assertEquals("ru/website/home.json", mismatch.path("origin").asText());
+		assertEquals("Never shows {count}, which the default locale always shows", mismatch.path("detail").asText());
+		assertTrue(output().contains("error: argument-mismatch ru website.home.unit"), output());
+	}
+
+	@Test
+	void writesAnEmptyListWithoutIssues(@TempDir Path outside) throws IOException {
+		writeRepository();
+		Path file = outside.resolve("issues.json");
+
+		assertEquals(0, run(Map.of(), "check", folder.toString(), "--issues", file.toString()), output());
+		assertEquals("{\"issues\":[]}", new ObjectMapper().readTree(file.toFile()).toString());
+	}
+
+	@Test
+	void refusesToWriteItsIssuesIntoTheTranslations() throws IOException {
+		writeRepository();
+
+		assertEquals(2, run(Map.of(), "check", folder.toString(), "--issues", folder.resolve("en/issues.json").toString()));
+		assertTrue(err.toString(StandardCharsets.UTF_8).contains("lies inside the translations folder"), err::toString);
+		assertFalse(Files.exists(folder.resolve("en/issues.json")));
+	}
+
+	@Test
+	void refusesAnOptionWithoutItsValue() throws IOException {
+		writeRepository();
+
+		assertEquals(2, run(Map.of(), "check", folder.toString(), "--issues"));
+		assertTrue(err.toString(StandardCharsets.UTF_8).startsWith("Usage:"), err::toString);
+		assertEquals("", output());
 	}
 
 	@Test

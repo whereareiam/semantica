@@ -14,6 +14,7 @@ import me.whereareiam.semantica.syntax.icu.IcuSyntax;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
@@ -68,6 +69,10 @@ final class TranslationsCheck {
 						"The default locale has no folder"));
 			}
 
+			issues.sort(Comparator.comparing((Issue issue) -> issue.getKind().getSeverity())
+					.thenComparing(issue -> String.valueOf(issue.getOrigin()))
+					.thenComparing(issue -> String.valueOf(issue.getKey())));
+
 			return new Result(catalog, issues);
 		}
 	}
@@ -76,7 +81,7 @@ final class TranslationsCheck {
 	 * What the check found.
 	 *
 	 * @param catalog the loaded translations
-	 * @param issues  every issue
+	 * @param issues  every issue, errors first, then by file and key
 	 */
 	record Result(Catalog catalog, List<Issue> issues) {
 		boolean failed() {

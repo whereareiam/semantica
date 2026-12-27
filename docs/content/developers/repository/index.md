@@ -14,15 +14,16 @@ curl -fsSLo semantica-cli.jar \
   https://registry.whereareiam.me/maven/packages/me/whereareiam/semantica/semantica-cli/0.2.0/semantica-cli-0.2.0-all.jar
 
 java -jar semantica-cli.jar check translations
+java -jar semantica-cli.jar check translations --issues issues.json
 java -jar semantica-cli.jar bundle translations dist --revision "$GITHUB_SHA"
 ```
 
 | Command | Does | Exits with |
 | --- | --- | --- |
-| `check [folder]` | Prints every issue and the share of keys each locale translates. | 0 when there is no error, 1 when there is, 2 when `semantica.json` is wrong |
+| `check [folder] [--issues file]` | Prints every issue and the share of keys each locale translates; with `--issues`, also writes the issues [as JSON](#issues-as-json). | 0 when there is no error, 1 when there is, 2 when the command or `semantica.json` is wrong |
 | `bundle folder output [--revision value]` | Checks, then writes `<output>/<product>/<locale>.json` and `<output>/manifest.json`. | as `check` |
 
-`check`'s folder defaults to the current folder. `bundle` needs both folders, and its output must lie outside the translations folder, where the next `check` would take it for a locale; it must be empty or hold earlier bundles, and it is replaced as a whole. The revision defaults to `GITHUB_SHA`, and otherwise to a hash of the bundles.
+`check`'s folder defaults to the current folder. `bundle` needs both folders; its output must be empty or hold earlier bundles, and it is replaced as a whole. The issues and the bundles must lie outside the translations folder, where the next `check` may take them for translations. The revision defaults to `GITHUB_SHA`, and otherwise to a hash of the bundles.
 
 ## What `check` reports
 
@@ -42,6 +43,28 @@ error: markup ru item.minecraft.drink (ru/item/minecraft.json): Uses other forma
 ru: 412/430 keys (95%)
 3 errors, 0 warnings.
 ```
+
+### Issues as JSON
+
+A script that goes on with what `check` found, such as one that takes out the translations a changed text no longer fits, reads it from the file `--issues` names. The file is written when the check exits with 0 or 1, and holds an empty list when nothing is wrong:
+
+```json
+{
+  "issues": [
+    {
+      "severity": "error",
+      "kind": "argument-mismatch",
+      "key": "game.shop.price",
+      "locale": "ru",
+      "layer": "file:translations",
+      "origin": "ru/game/shop.json",
+      "detail": "Uses {amount}, which the default locale does not"
+    }
+  ]
+}
+```
+
+They stand in the order `check` prints them. The severity and the kind are those of [Issues](../../format/issues/index.md), the locale is a language tag, `und` for the root locale, and the origin is the file's path below the translations folder. A field an issue does not have is `null`, such as the key when a whole file cannot be read.
 
 ## A workflow
 

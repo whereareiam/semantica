@@ -15,10 +15,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
@@ -26,23 +28,24 @@ import java.util.stream.Stream;
  * The command a translations repository's CI runs.
  *
  * <pre>
- * java -jar semantica-cli-all.jar check  [folder]
+ * java -jar semantica-cli-all.jar check  [folder] [--issues file]
  * java -jar semantica-cli-all.jar bundle folder output [--revision value]
  * </pre>
  *
  * <p>{@code check} loads the folder as Semantica would, prints every issue, and fails when an issue is an error;
- * the folder defaults to the current folder. {@code bundle} checks first, then writes
- * {@code <output>/<product>/<locale>.json} for each product of {@code semantica.json} and
- * {@code <output>/manifest.json}. Both its folders are required, and the output must lie outside the
- * translations, where {@code check} would take it for a locale.</p>
+ * the folder defaults to the current folder. {@code --issues} also writes every issue to a file as JSON, an empty list
+ * when there is none. {@code bundle} checks first, then writes {@code <output>/<product>/<locale>.json} for each
+ * product of {@code semantica.json} and {@code <output>/manifest.json}; both its folders are required. The file and the
+ * output must lie outside the translations, where the next {@code check} may take them for translations.</p>
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class SemanticaCli {
 	private static final String USAGE = """
 			Usage:
-			  semantica check  [folder]
+			  semantica check  [folder] [--issues file]
 			  semantica bundle folder output [--revision value]
 			""";
+	private static final Set<String> OPTIONS = Set.of("--issues", "--revision");
 
 	private final PrintStream out;
 	private final PrintStream err;
@@ -60,13 +63,14 @@ public final class SemanticaCli {
 
 	int run(String[] arguments) {
 		List<String> positional = new ArrayList<>();
-		String revision = null;
+		Map<String, String> options = new HashMap<>();
 		for (int index = 0; index < arguments.length; index++) {
-			if (arguments[index].equals("--revision") && index + 1 < arguments.length) revision = arguments[++index];
+			if (OPTIONS.contains(arguments[index]) && index + 1 < arguments.length) options.put(arguments[index], arguments[++index]);
 			else positional.add(arguments[index]);
 		}
 
-		if (positional.isEmpty()) {
+		boolean valueMissing = positional.stream().anyMatch(OPTIONS::contains);
+		if (positional.isEmpty() || valueMissing) {
 			err.print(USAGE);
 			return 2;
 		}
@@ -75,8 +79,8 @@ public final class SemanticaCli {
 		try {
 			RepositorySettings settings = RepositorySettings.read(folder);
 			return switch (positional.getFirst()) {
-				case "check" -> check(folder, settings) ? 0 : 1;
-				case "bundle" -> bundle(positional, folder, settings, revision);
+				case "check" -> check(folder, settings, options.get("--issues"));
+				case "bundle" -> bundle(positional, folder, settings, options.get("--revision"));
 				default -> {
 					err.print(USAGE);
 					yield 2;
@@ -91,6 +95,19 @@ public final class SemanticaCli {
 		}
 	}
 
+	private int check(Path folder, RepositorySettings settings, String issues) throws IOException {
+		Path file = issues != null ? Path.of(issues) : null;
+		if (file != null && liesInside(folder, file)) return 2;
+
+		TranslationsCheck.Result result = report(folder, settings);
+		if (file != null) {
+			Files.createDirectories(file.toAbsolutePath().getParent());
+			Files.write(file, IssueReport.write(result.issues()));
+		}
+
+		return result.failed() ? 1 : 0;
+	}
+
 	private int bundle(List<String> positional, Path folder, RepositorySettings settings, String revision) throws IOException {
 		if (positional.size() < 3) {
 			err.print(USAGE);
@@ -98,38 +115,36 @@ public final class SemanticaCli {
 		}
 
 		Path output = Path.of(positional.get(2));
-		if (output.toAbsolutePath().normalize().startsWith(folder.toAbsolutePath().normalize())) {
-			err.println("error: " + output + " lies inside the translations folder " + folder
-					+ ", where the next check would take it for a locale; write the bundles outside it");
-			return 2;
-		}
+		if (liesInside(folder, output)) return 2;
 
 		return bundle(folder, settings, output, revision);
 	}
 
-	private boolean check(Path folder, RepositorySettings settings) {
+	private boolean liesInside(Path folder, Path written) {
+		if (!written.toAbsolutePath().normalize().startsWith(folder.toAbsolutePath().normalize())) return false;
+
+		err.println("error: " + written + " lies inside the translations folder " + folder
+				+ ", where the next check may take it for translations; choose a place outside it");
+		return true;
+	}
+
+	private TranslationsCheck.Result report(Path folder, RepositorySettings settings) {
 		TranslationsCheck.Result result = new TranslationsCheck(folder, settings).run();
 		boolean annotate = "true".equals(environment.get("GITHUB_ACTIONS"));
 
-		List<Issue> sorted = new ArrayList<>(result.issues());
-		sorted.sort(Comparator.comparing((Issue issue) -> issue.getKind().getSeverity())
-				.thenComparing(issue -> String.valueOf(issue.getOrigin()))
-				.thenComparing(issue -> String.valueOf(issue.getKey())));
-
-		for (Issue issue : sorted) {
-			String severity = issue.getKind().getSeverity() == Issue.Severity.ERROR ? "error" : "warning";
+		for (Issue issue : result.issues()) {
+			String severity = IssueReport.severity(issue);
 			out.println(severity + ": " + issue);
 			if (annotate) out.println(annotation(severity, folder, issue));
 		}
 
 		coverage(result.catalog(), settings.getDefaultLocale());
 
-		long errors = sorted.stream().filter(issue -> issue.getKind().getSeverity() == Issue.Severity.ERROR).count();
-		out.println(errors == 0
-				? "Translations are fine (" + (sorted.size() - errors) + " warnings)."
-				: errors + " errors, " + (sorted.size() - errors) + " warnings.");
+		long errors = result.issues().stream().filter(issue -> issue.getKind().getSeverity() == Issue.Severity.ERROR).count();
+		long warnings = result.issues().size() - errors;
+		out.println(errors == 0 ? "Translations are fine (" + warnings + " warnings)." : errors + " errors, " + warnings + " warnings.");
 
-		return !result.failed();
+		return result;
 	}
 
 	private void coverage(Catalog catalog, Locale defaultLocale) {
@@ -148,12 +163,12 @@ public final class SemanticaCli {
 	}
 
 	private int bundle(Path folder, RepositorySettings settings, Path output, String revision) throws IOException {
-		if (!check(folder, settings)) {
+		TranslationsCheck.Result result = report(folder, settings);
+		if (result.failed()) {
 			err.println("error: not writing bundles while translations have errors");
 			return 1;
 		}
 
-		Catalog catalog = new TranslationsCheck(folder, settings).run().catalog();
 		if (!isEmptyOrBundles(output)) {
 			err.println("error: " + output + " holds files other than bundles; choose an empty folder");
 			return 2;
@@ -163,9 +178,9 @@ public final class SemanticaCli {
 		Map<String, Map<Locale, String>> hashes = new LinkedHashMap<>();
 		for (Map.Entry<String, List<KeyPrefix>> product : settings.getProducts().entrySet()) {
 			Map<Locale, String> byLocale = new LinkedHashMap<>();
-			for (Locale locale : catalog.getLocales()) {
+			for (Locale locale : result.catalog().getLocales()) {
 				Map<String, String> messages = new TreeMap<>();
-				catalog.entries(locale).values().forEach(entry -> {
+				result.catalog().entries(locale).values().forEach(entry -> {
 					if (product.getValue().stream().anyMatch(prefix -> prefix.matches(entry.key())))
 						messages.put(entry.key(), entry.source());
 				});
