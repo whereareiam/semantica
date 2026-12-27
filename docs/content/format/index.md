@@ -33,7 +33,7 @@ The format covers:
 
 Markup is not part of the format. A message is text with arguments; how its text is styled belongs to where it is shown: MiniMessage tags such as `<gold>` in the game, markdown such as `**bold**` on Discord, plain text on the web. To the format, `<gold>` and `**` are ordinary characters. Each text format says which markup it reads and checks it; Semantica's Adventure format is described in [Adventure](../developers/adventure/index.md), and Discord's markdown belongs to the bot.
 
-Where a value brings its own full stop, [the sentence shows one](./syntax/index.md#full-stops). A text format that reads markup looks past markup that shows nothing, such as the end of a colour, to see how the text before a full stop ends.
+Where a value ends the sentence itself, [the full stop after it is left out](./syntax/index.md#full-stops). A text format that reads markup looks past markup that shows nothing, such as the end of a colour, to see how the text before a full stop ends.
 
 Values given by the program are never read as markup or as part of the message: a player named `{@x}` or `<red>` is shown as written.
 

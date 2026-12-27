@@ -12,9 +12,9 @@ import java.util.BitSet;
 import java.util.List;
 
 /**
- * Shows one full stop where two texts meet: the full stop a literal starts with is left out when the text shown before
- * it already ends in a full stop or an ellipsis. It stays when more follows it directly: another one in the same
- * literal, a letter or a digit. Values are never changed.
+ * Ends a sentence once where two texts meet: the full stop a literal starts with is left out when the text shown before
+ * it already ends in a full stop, an ellipsis, an exclamation mark or a question mark. It stays when more follows it
+ * directly: a full stop or an ellipsis in the same literal, a letter or a digit. Values are never changed.
  *
  * <p>Reads the parts of one message once, from the first to the last.</p>
  */
@@ -129,7 +129,7 @@ final class FullStop {
 
 	private void show(int character, int place) {
 		settle(character, started);
-		if (started && character == '.' && isStop(last)) waiting = place;
+		if (started && character == '.' && endsSentence(last)) waiting = place;
 
 		started = false;
 		last = character;
@@ -154,6 +154,10 @@ final class FullStop {
 		boolean goesOn = Character.isLetterOrDigit(next) || !apart && isStop(next);
 		if (!goesOn) leftOut.set(waiting);
 		waiting = NONE;
+	}
+
+	private static boolean endsSentence(int character) {
+		return isStop(character) || character == '!' || character == '?';
 	}
 
 	private static boolean isStop(int character) {
