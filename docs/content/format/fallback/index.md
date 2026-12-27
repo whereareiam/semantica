@@ -32,7 +32,7 @@ The root locale, written `und` (BCP 47's undetermined language, ICU's and CLDR's
 { "identica.login.failed": "{@game.prefix} {@game.account.login-failed}" }
 ```
 
-- It is tried last, so a message of any real locale, including the default locale, wins over it.
+- It is tried last, so a message of any real locale, including the default locale, wins over it. Where translations come in [layers](../../developers/layers/index.md), only one of its own layer or of a layer above does: a root message hides what the layers below have for its key in any locale, unless it is left out because of an issue.
 - Its references and nested texts are looked up along the chain of the locale asked for, so a Russian reader sees the Russian `game.prefix`.
 - Its numbers, dates and plural forms follow the first locale asked for: `{count, plural, ...}` in a root message chooses Russian forms for a Russian reader. Write the branches every language you serve needs, or keep plurals out of root messages.
 - A root message is no translation: it may have keys the default locale lacks, and its arguments and markup are not compared with the default locale's.

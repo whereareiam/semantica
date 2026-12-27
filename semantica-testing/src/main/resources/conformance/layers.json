@@ -1,0 +1,52 @@
+{
+  "description": "Several layers, lowest first. For a key and a locale the highest layer that has the key wins. A message of the root locale also wins over what the layers below its own have for its key in any locale; one that is left out because of an issue does not.",
+  "defaultLocale": "en",
+  "layers": [
+    {
+      "en": {
+        "shop.title": "Shop",
+        "shop.hours": "Open every day",
+        "shop.closed": "Closed",
+        "shop.hint": "Ask the seller"
+      },
+      "de": {
+        "shop.title": "Laden",
+        "shop.hours": "Jeden Tag geöffnet"
+      }
+    },
+    {
+      "und": {
+        "shop.title": "{@game.market}",
+        "shop.closed": "{@game.nowhere}",
+        "shop.hint": "{@game.market}?",
+        "shop.notice": "{@game.market}!"
+      },
+      "en": {
+        "game.market": "Market",
+        "shop.hours": "Open on weekdays",
+        "shop.notice": "Welcome to the market"
+      },
+      "ru": {
+        "game.market": "Рынок"
+      }
+    },
+    {
+      "en": {
+        "shop.hint": "Ask at the gate"
+      }
+    }
+  ],
+  "cases": [
+    { "key": "shop.title", "locale": "ru", "expected": "Рынок", "resolvedLocale": "und" },
+    { "key": "shop.title", "locale": "en", "expected": "Market", "resolvedLocale": "und" },
+    { "key": "shop.title", "locale": "de", "expected": "Market", "resolvedLocale": "und" },
+    { "key": "shop.hours", "locale": "en", "expected": "Open on weekdays", "resolvedLocale": "en" },
+    { "key": "shop.hours", "locale": "de", "expected": "Jeden Tag geöffnet", "resolvedLocale": "de" },
+    { "key": "shop.notice", "locale": "ru", "expected": "Welcome to the market", "resolvedLocale": "en" },
+    { "key": "shop.hint", "locale": "ru", "expected": "Ask at the gate", "resolvedLocale": "en" },
+    { "key": "shop.closed", "locale": "de", "expected": "Closed", "resolvedLocale": "en" }
+  ],
+  "issues": [
+    { "kind": "missing-reference", "locale": "und", "key": "shop.closed" }
+  ]
+}

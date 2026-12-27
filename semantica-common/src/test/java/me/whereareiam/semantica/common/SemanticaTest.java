@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SemanticaTest {
 	private static final Locale EN = Locale.ENGLISH;
 	private static final Locale DE = Locale.GERMAN;
+	private static final Locale RU = Locale.of("ru");
 
 	private final List<Issue> issues = new ArrayList<>();
 
@@ -71,6 +72,66 @@ class SemanticaTest {
 		assertEquals("fine Ann", semantica.resolve(Message.of("a").with("name", "Ann"), EN).plain());
 		Issue issue = IssueAssert.assertReported(semantica.getCatalog(), Issue.Kind.SYNTAX, "a");
 		assertEquals("overrides", issue.getLayer());
+	}
+
+	@Test
+	void aRootMessageWinsOverTheLayersBelowItInEveryLanguage() {
+		MemorySource plugin = new MemorySource("plugin").put(EN, "shop.title", "Shop").put(DE, "shop.title", "Laden");
+		MemorySource network = new MemorySource("network")
+				.put(Locale.ROOT, "shop.title", "{@game.market}")
+				.put(EN, "game.market", "Market")
+				.put(RU, "game.market", "Рынок");
+		Semantica semantica = builder()
+				.layer(Layer.of(plugin))
+				.layer(Layer.owned("network", network, Layer.SHARED))
+				.build();
+
+		assertEquals("Market", semantica.resolve(Message.of("shop.title"), EN).plain());
+		assertEquals("Рынок", semantica.resolve(Message.of("shop.title"), RU).plain());
+		assertEquals("Market", semantica.resolve(Message.of("shop.title"), DE).plain());
+		assertEquals(List.of(), issues);
+
+		semantica.remove("network");
+		assertEquals("Laden", semantica.resolve(Message.of("shop.title"), DE).plain());
+	}
+
+	@Test
+	void aLanguagesOwnMessageWinsOverTheRootMessageOfItsLayerAndOfTheLayersBelow() {
+		MemorySource network = new MemorySource("network")
+				.put(Locale.ROOT, "title", "for everyone").put(EN, "title", "the network's")
+				.put(Locale.ROOT, "footer", "for everyone");
+		MemorySource overrides = new MemorySource("overrides").put(EN, "footer", "the server's");
+		Semantica semantica = builder()
+				.layer(Layer.of(network, Layer.SHARED))
+				.layer(Layer.of(overrides, Layer.OVERRIDES))
+				.build();
+
+		assertEquals("the network's", semantica.resolve(Message.of("title"), EN).plain());
+		assertEquals("the server's", semantica.resolve(Message.of("footer"), EN).plain());
+	}
+
+	@Test
+	void aRootMessageThatIsLeftOutHidesNothing() {
+		MemorySource plugin = new MemorySource("plugin")
+				.put(EN, "typo", "Typo").put(EN, "missing", "Missing")
+				.put(EN, "there", "There").put(EN, "back", "Back");
+		MemorySource network = new MemorySource("network")
+				.put(Locale.ROOT, "typo", "broken {name")
+				.put(Locale.ROOT, "missing", "{@game.nowhere}")
+				.put(Locale.ROOT, "there", "{@back}").put(Locale.ROOT, "back", "{@there}");
+		Semantica semantica = builder().layer(Layer.of(plugin)).layer(Layer.of(network, Layer.SHARED)).build();
+
+		assertEquals("Typo", semantica.resolve(Message.of("typo"), DE).plain());
+		assertEquals("Missing", semantica.resolve(Message.of("missing"), DE).plain());
+		assertEquals("There", semantica.resolve(Message.of("there"), DE).plain());
+		assertEquals("Back", semantica.resolve(Message.of("back"), DE).plain());
+
+		Catalog catalog = semantica.getCatalog();
+		assertEquals(4, catalog.getIssues().size());
+		IssueAssert.assertReported(catalog, Issue.Kind.SYNTAX, "typo");
+		IssueAssert.assertReported(catalog, Issue.Kind.MISSING_REFERENCE, "missing");
+		IssueAssert.assertReported(catalog, Issue.Kind.REFERENCE_CYCLE, "there");
+		IssueAssert.assertReported(catalog, Issue.Kind.REFERENCE_CYCLE, "back");
 	}
 
 	@Test

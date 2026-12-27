@@ -25,8 +25,14 @@ final class ReferenceAnalysis {
 	private final LocaleChain chain;
 	private final int maxDepth;
 
-	void exclude(Map<Locale, Map<String, Catalog.Entry>> entries, List<Issue> issues) {
-		Map<Locale, List<String>> excluded = new HashMap<>();
+	/**
+	 * Takes the messages out whose references do not work.
+	 *
+	 * @param entries the messages per locale and key
+	 * @return why each message was taken out, one issue for each
+	 */
+	List<Issue> exclude(Map<Locale, Map<String, Catalog.Entry>> entries) {
+		List<Issue> excluded = new ArrayList<>();
 
 		for (Map.Entry<Locale, Map<String, Catalog.Entry>> locale : entries.entrySet()) {
 			List<Locale> locales = chain.resolve(locale.getKey());
@@ -41,18 +47,14 @@ final class ReferenceAnalysis {
 			Map<String, Integer> depths = new HashMap<>();
 			for (Catalog.Entry entry : locale.getValue().values()) {
 				Issue issue = check(entry, lookup, depths);
-				if (issue == null) continue;
-
-				issues.add(issue);
-				excluded.computeIfAbsent(locale.getKey(), ignored -> new ArrayList<>()).add(entry.key());
+				if (issue != null) excluded.add(issue);
 			}
 		}
 
-		excluded.forEach((locale, keys) -> {
-			Map<String, Catalog.Entry> byKey = entries.get(locale);
-			keys.forEach(byKey::remove);
-			if (byKey.isEmpty()) entries.remove(locale);
-		});
+		for (Issue issue : excluded) entries.get(issue.getLocale()).remove(issue.getKey());
+		entries.values().removeIf(Map::isEmpty);
+
+		return excluded;
 	}
 
 	private Issue check(Catalog.Entry entry, Lookup lookup, Map<String, Integer> depths) {
