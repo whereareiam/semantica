@@ -6,6 +6,7 @@ import me.whereareiam.semantica.message.ResolvedMessage;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -47,9 +48,16 @@ public final class PlainRenderer implements Renderer<String> {
 	@Override
 	public @NotNull String render(@NotNull ResolvedMessage message) {
 		StringBuilder text = new StringBuilder();
-		append(message.getParts(), text);
+		append(stripTags ? message.getParts(PlainRenderer::tagEnd) : message.getParts(), text);
 
 		return text.toString();
+	}
+
+	private static int tagEnd(String text, int index) {
+		if (text.charAt(index) != '<') return index;
+
+		Matcher tag = TAG.matcher(text).region(index, text.length());
+		return tag.lookingAt() ? tag.end() : index;
 	}
 
 	// A linked value shows its content.

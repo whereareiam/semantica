@@ -3,9 +3,11 @@ package me.whereareiam.semantica.format.adventure.v5;
 import me.whereareiam.semantica.Value;
 import me.whereareiam.semantica.format.Renderer;
 import me.whereareiam.semantica.format.adventure.MarkupCheck;
+import me.whereareiam.semantica.format.adventure.MiniMessageMarkup;
 import me.whereareiam.semantica.format.adventure.Palette;
 import me.whereareiam.semantica.format.adventure.TagPolicy;
 import me.whereareiam.semantica.issue.Check;
+import me.whereareiam.semantica.message.Markup;
 import me.whereareiam.semantica.message.ResolvedMessage;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -53,10 +55,12 @@ public final class AdventureRenderer implements Renderer<Component> {
 
 	private final TagPolicy policy;
 	private final PaletteSource palette;
+	private final Markup markup;
 
 	private AdventureRenderer(TagPolicy policy, PaletteSource palette) {
 		this.policy = Objects.requireNonNull(policy, "policy");
 		this.palette = palette;
+		this.markup = new MiniMessageMarkup(policy, AdventureTags.INSTANCE);
 	}
 
 	/**
@@ -154,7 +158,7 @@ public final class AdventureRenderer implements Renderer<Component> {
 	 * @return the component
 	 */
 	public @NotNull Component render(@NotNull ResolvedMessage message, @NotNull Rendering rendering) {
-		return render(message.getParts(), Objects.requireNonNull(rendering, "rendering"));
+		return render(message.getParts(markup), Objects.requireNonNull(rendering, "rendering"));
 	}
 
 	/**
@@ -182,7 +186,7 @@ public final class AdventureRenderer implements Renderer<Component> {
 		List<ResolvedMessage.Part> current = new ArrayList<>();
 		lines.add(current);
 
-		for (ResolvedMessage.Part part : message.getParts()) {
+		for (ResolvedMessage.Part part : message.getParts(markup)) {
 			if (!(part instanceof ResolvedMessage.Literal literal)) {
 				current.add(part);
 				continue;

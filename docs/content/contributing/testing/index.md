@@ -10,6 +10,7 @@ Tests mirror the class they cover, in the same package.
 | `semantica-testing` `ConformanceTest` | Every case of the [translation format](../../format/conformance/index.md), against `Semantica` and `IcuSyntax`. A change to the format starts here. |
 | `syntax-icu` `IcuSyntaxTest` | The parsed tree, quoting and syntax errors. |
 | `semantica-api` `LocaleChainTest` | The order of locales. |
+| `semantica-api` `FullStopTest` | One full stop where two texts meet, past markup and in and out of linked values, and the full stops that stay. |
 | `semantica-common` `SemanticaTest` | Layers, priorities, owners, watching, failing sources, checks, issue reporting, nested messages, dates, numbers and dates formatted from many threads at once. |
 | `semantica-common` `SemanticaContentTest` | Contents: own text, references in the reader's locale with the content's values, syntax errors, `check`. |
 | `semantica-common` `SemanticaAuthorityTest` | An authority answers a message, a reference with the values it is passed, a nested message and a content's reference first; the catalog answers what it does not have. |
@@ -21,8 +22,9 @@ Tests mirror the class they cover, in the same package.
 | `source-http` `HttpSourceTest` | Manifests, scoped downloads, hashes, the disk cache and polling, against a local HTTP server. |
 | `format-common` `PlainRendererTest` | Plain text with and without tags. |
 | `format-adventure-common` `ColorCheckTest` | Texts that begin in colour, colours that touch and results that are too long, in plural branches and around them. |
+| `format-adventure-common` `MiniMessageMarkupTest` | Which tags show nothing themselves: those the policy allows and that change how text looks or what it does. |
 | `format-adventure-common` `MarkupCheckTest` | Tags outside the policy, unknown tags, tags that differ from the default locale, Minecraft's locale codes. |
-| `format-adventure-v4` and `-v5` `AdventureRendererTest`, `AdventureTranslatorTest`, `AuthorityLookupTest`, `TextArgumentTest`, `TranslatableMessageTest`, `AdventureAuthorityTest` | Rendering, values never read as MiniMessage, values in clicks and insertions, policies, lore, a `Rendering`'s text functions and tags on literal parts only, the tags of each version, named and numbered arguments, keys left to the next source, the authority through Adventure's real `GlobalTranslator`, arguments made by a copy of Semantica in another class loader, a declared message and its nested messages answered by the authority, an instance whose references the `GlobalTranslator`'s authority answers. Each runs against its own Adventure. |
+| `format-adventure-v4` and `-v5` `AdventureRendererTest`, `AdventureTranslatorTest`, `AuthorityLookupTest`, `TextArgumentTest`, `TranslatableMessageTest`, `AdventureAuthorityTest` | Rendering, values never read as MiniMessage, values in clicks and insertions, one full stop past tags, policies, lore, a `Rendering`'s text functions and tags on literal parts only, the tags of each version, named and numbered arguments, keys left to the next source, the authority through Adventure's real `GlobalTranslator`, arguments made by a copy of Semantica in another class loader, a declared message and its nested messages answered by the authority, an instance whose references the `GlobalTranslator`'s authority answers. Each runs against its own Adventure. |
 | `semantica-gradle` `SemanticaPluginTest` | The plugin on a small product with a `@Messages` interface through Gradle TestKit: export, the locale, `check`, a changed default, stale and missing files, a default that fails the compilation. |
 | `semantica-cli` `SemanticaCliTest` | `check` and `bundle` on a repository in a temporary folder. |
 

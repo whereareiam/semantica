@@ -1,5 +1,6 @@
 package me.whereareiam.semantica.message;
 
+import lombok.AccessLevel;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import me.whereareiam.semantica.Value;
@@ -17,32 +18,54 @@ import java.util.Objects;
  * <p>Literal parts are text the translator wrote, including a format's markup; value parts are what the
  * caller gave and are never read as markup. A linked part holds the parts of a {@link Value.Linked} value's content,
  * which a format renders on their own and makes clickable.</p>
+ *
+ * <p>Where a value brings its own full stop, the parts show one: the full stop of the literal after it is left out. A
+ * format that reads markup takes the parts from {@link #getParts(Markup)}, so this holds past a closing tag too.</p>
  */
 @Getter
 @EqualsAndHashCode
 public final class ResolvedMessage {
 	private final String key;
 	private final Locale locale;
-	private final List<Part> parts;
 	private final boolean found;
+
+	/**
+	 * The parts as resolved, from which {@link FullStop} makes those a reader sees.
+	 */
+	@Getter(AccessLevel.NONE)
+	private final List<Part> written;
+	@EqualsAndHashCode.Exclude
+	private final List<Part> parts;
 
 	/**
 	 * Creates a resolved message.
 	 *
 	 * @param key    the key that was resolved
 	 * @param locale the locale the message was taken from
-	 * @param parts  its parts, in order
+	 * @param parts  its parts, in order, with a literal for each text that was written apart, such as a branch
 	 * @param found  whether a message was found; when not, the parts hold the key
 	 */
 	public ResolvedMessage(@NotNull String key, @NotNull Locale locale, @NotNull List<? extends Part> parts, boolean found) {
 		this.key = Objects.requireNonNull(key, "key");
 		this.locale = Objects.requireNonNull(locale, "locale");
-		this.parts = List.copyOf(parts);
 		this.found = found;
+		this.written = List.copyOf(parts);
+		this.parts = FullStop.once(written, (text, index) -> index);
 	}
 
 	/**
-	 * Returns the message as plain text: literals as written, values as formatted.
+	 * Returns the parts for a format that reads markup: a full stop is also left out when markup stands between it and
+	 * the value that ends in one, as in {@code <name>{reason}</name>.}
+	 *
+	 * @param markup the markup the format reads
+	 * @return the parts, in order; the literals keep their markup
+	 */
+	public @NotNull List<Part> getParts(@NotNull Markup markup) {
+		return FullStop.once(written, Objects.requireNonNull(markup, "markup"));
+	}
+
+	/**
+	 * Returns the message as plain text: values as formatted, and any markup of the literals as written.
 	 *
 	 * @return the text
 	 */

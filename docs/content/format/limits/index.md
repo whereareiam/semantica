@@ -16,7 +16,7 @@ The depth of references is measured when translations load. A message whose refe
 
 ## Length
 
-A message that grows past the length while it is resolved is given up on in that locale and reported as `size-limit`; the next locale of the chain is tried. When no locale is left, the reader sees the key.
+A message that grows past the length while it is resolved is given up on in that locale and reported as `size-limit`; the next locale of the chain is tried. When no locale is left, the reader sees the key. A full stop that is [left out](../syntax/index.md#full-stops) counts too.
 
 ## Room where a text is shown
 

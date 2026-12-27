@@ -36,6 +36,8 @@ The project decides the locale: a player's client locale, a locale a player chos
 | a `Message` | its message, with its own MiniMessage |
 | a `Value.Linked` | its content as a component of its own, which runs its `Value.Link` as a click event; its tags end where it ends |
 
+When a value ends in a full stop, the sentence shows [one](../../format/syntax/index.md#full-stops), also past tags that show nothing themselves: with the reason `Cheating.`, `Reason: <name>{reason}</name>.` shows `Reason: Cheating.`
+
 In the text a `click` or `insert` holds, a value is its plain text, whatever it contains. Put the argument in double quotes:
 
 ```text

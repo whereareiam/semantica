@@ -14,8 +14,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Checks the MiniMessage tags of translations: each tag must be one the server's MiniMessage knows and the
@@ -24,8 +22,6 @@ import java.util.regex.Pattern;
  * <p>The Adventure adapters create it with their own tags, through their renderer's {@code check()}.</p>
  */
 public final class MarkupCheck implements Check {
-	private static final Pattern TAG = Pattern.compile("<(/?)([!?#]?[a-zA-Z][a-zA-Z0-9_\\-]*|#[0-9a-fA-F]{3,8})((?::[^<>]*)?)/?>");
-
 	/**
 	 * Stands for a value in a message's text, so a tag whose argument holds one is still seen as a tag.
 	 */
@@ -111,10 +107,9 @@ public final class MarkupCheck implements Check {
 			if (node instanceof ParsedMessage.Select select) select.branches().values().forEach(branch -> collect(branch, tags));
 		}
 
-		Matcher matcher = TAG.matcher(text);
-		while (matcher.find()) {
-			if (matcher.start() > 0 && text.charAt(matcher.start() - 1) == '\\') continue;
-			tags.add(MiniMessageTags.normalize(matcher.group(2)));
+		for (int index = 0; index < text.length(); index++) {
+			WrittenTag tag = WrittenTag.at(text, index);
+			if (tag != null) tags.add(tag.name());
 		}
 	}
 
