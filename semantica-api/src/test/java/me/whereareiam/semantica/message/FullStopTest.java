@@ -33,10 +33,12 @@ class FullStopTest {
 	}
 
 	@Test
-	void leavesOutTheFullStopAfterOneOrAnEllipsis() {
+	void leavesOutTheFullStopAfterTheEndOfASentence() {
 		assertEquals("Until 5 Jan.", shown(NONE, literal("Until "), value("5 Jan."), literal(".")));
 		assertEquals("Wait... Now", shown(NONE, value("Wait..."), literal(". Now")));
 		assertEquals("(Wait…)", shown(NONE, literal("("), value("Wait…"), literal(".)")));
+		assertEquals("You joined Go! Hi", shown(NONE, literal("You joined "), value("Go!"), literal(". Hi")));
+		assertEquals("By Who?", shown(NONE, literal("By "), value("Who?"), literal(".")));
 		assertEquals("Until 5 May.", shown(NONE, literal("Until "), value("5 May"), literal(".")));
 	}
 
@@ -44,6 +46,7 @@ class FullStopTest {
 	void keepsAFullStopThatGoesOn() {
 		assertEquals("J.R....", shown(NONE, value("J.R."), literal("...")));
 		assertEquals("J.R..…", shown(NONE, value("J.R."), literal(".…")));
+		assertEquals("Who?...", shown(NONE, value("Who?"), literal("...")));
 		assertEquals("J.R..json", shown(NONE, value("J.R."), literal(".json")));
 		assertEquals("J.R..7z", shown(NONE, value("J.R."), literal("."), value("7z")));
 		assertEquals("J.R..яма", shown(NONE, value("J.R."), literal("."), literal("яма")));
@@ -59,6 +62,7 @@ class FullStopTest {
 	@Test
 	void keepsWhatOneTextWritesSideBySide() {
 		assertEquals("Hm.. J.R.", shown(NONE, literal("Hm.. "), value("J.R."), literal(".")));
+		assertEquals("So!. J.R.", shown(NONE, literal("So!. "), value("J.R.")));
 		assertEquals("...", shown(NONE, literal("...")));
 	}
 

@@ -151,6 +151,7 @@ class AdventureRendererTest {
 		Map<String, Value> component = Map.of("reason", ComponentValue.of(Component.text("Cheats.", NamedTextColor.AQUA)));
 
 		assertEquals("Reason: Cheats. Bye", plain(render("Reason: <name>{reason}</name>. Bye", cheats)));
+		assertEquals("Reason: Cheats! Bye", plain(render("Reason: <name>{reason}</name>. Bye", Map.of("reason", Value.text("Cheats!")))));
 		assertEquals("Reason: Cheats.", plain(render("<gray>Reason: <gold>{reason}<reset><gray>.", component)));
 		assertEquals("Reason: Cheats.", plain(render("Reason: <{tone, select, red {red} other {gold}}>{reason}</{tone, select, red {red} other {gold}}>.", cheats)));
 		assertEquals("Loading Cheats....", plain(render("Loading {reason}<red>.<gold>.<yellow>.", cheats)));

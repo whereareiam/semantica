@@ -69,7 +69,7 @@ Semantica.builder()
 
 A `ResolvedMessage` holds the key, the locale its message came from, whether it was found, and its parts: literals, which translators wrote, and values, which the caller gave. Formats render the two differently, so values are never read as markup. `plain()` joins them as text; `PlainRenderer.withoutTags()` from `format-common` also removes MiniMessage tags, for logs and consoles.
 
-Where a value brings its own full stop, such as a date that ends in `янв.`, the parts show [one full stop](../../format/syntax/index.md#full-stops). A renderer of your own for texts with markup asks for the parts with that markup, so that a closing tag does not hide how the value before it ends:
+Where a value ends the sentence itself, such as a date in `янв.` or a reason in `!`, the parts leave out [the full stop after it](../../format/syntax/index.md#full-stops). A renderer of your own for texts with markup asks for the parts with that markup, so that a closing tag does not hide how the value before it ends:
 
 ```java
 Markup bold = (text, index) -> text.startsWith("**", index) ? index + 2 : index;

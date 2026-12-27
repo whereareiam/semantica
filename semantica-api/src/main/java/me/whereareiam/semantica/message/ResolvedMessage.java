@@ -19,8 +19,9 @@ import java.util.Objects;
  * caller gave and are never read as markup. A linked part holds the parts of a {@link Value.Linked} value's content,
  * which a format renders on their own and makes clickable.</p>
  *
- * <p>Where a value brings its own full stop, the parts show one: the full stop of the literal after it is left out. A
- * format that reads markup takes the parts from {@link #getParts(Markup)}, so this holds past a closing tag too.</p>
+ * <p>Where a value ends the sentence itself, in {@code .}, {@code …}, {@code !} or {@code ?}, the parts leave out the
+ * full stop of the literal after it. A format that reads markup takes the parts from {@link #getParts(Markup)}, so this
+ * holds past a closing tag too.</p>
  */
 @Getter
 @EqualsAndHashCode
@@ -55,7 +56,7 @@ public final class ResolvedMessage {
 
 	/**
 	 * Returns the parts for a format that reads markup: a full stop is also left out when markup stands between it and
-	 * the value that ends in one, as in {@code <name>{reason}</name>.}
+	 * the value that ends the sentence, as in {@code <name>{reason}</name>.}
 	 *
 	 * @param markup the markup the format reads
 	 * @return the parts, in order; the literals keep their markup

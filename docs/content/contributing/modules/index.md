@@ -42,7 +42,7 @@ description: How the repository is laid out, which module owns what, and how a m
 2. `CatalogBuilder` orders the layers by priority and order of adding, takes for each key and locale the highest layer whose message parses, runs `ReferenceAnalysis`, then every `Check`, and returns an immutable `Catalog`.
 3. `Semantica` replaces its catalog in one write, reports new issues and calls its listeners.
 4. `resolve(message, locales)` takes the current catalog once, asks `LocaleChain` for the chain and gives both to `MessageResolver`, which returns a `ResolvedMessage` made of the values and, between them, each text of a message, a branch or a reference as a literal of its own.
-5. The `ResolvedMessage` gives its parts as a reader sees them: `FullStop` leaves out the full stop that follows one, which it can tell only while the literals are apart, and joins those that stand side by side. A format that reads markup passes its `Markup`, so that a closing tag between a value and a full stop is looked past.
+5. The `ResolvedMessage` gives its parts as a reader sees them: `FullStop` leaves out the full stop after a text that ends the sentence itself, which it can tell only while the literals are apart, and joins those that stand side by side. A format that reads markup passes its `Markup`, so that a closing tag between a value and a full stop is looked past.
 6. The format renders the parts: literals as markup, values as inserted data.
 
 `resolve(content, values, locales)` does the same with the content's message, parsed by `ContentParser` instead of taken from the catalog.

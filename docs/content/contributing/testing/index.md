@@ -10,7 +10,7 @@ Tests mirror the class they cover, in the same package.
 | `semantica-testing` `ConformanceTest` | Every case of the [translation format](../../format/conformance/index.md), against `Semantica` and `IcuSyntax`. A change to the format starts here. |
 | `syntax-icu` `IcuSyntaxTest` | The parsed tree, quoting and syntax errors. |
 | `semantica-api` `LocaleChainTest` | The order of locales. |
-| `semantica-api` `FullStopTest` | One full stop where two texts meet, past markup and in and out of linked values, and the full stops that stay. |
+| `semantica-api` `FullStopTest` | One end of a sentence where two texts meet, past markup and in and out of linked values, and the full stops that stay. |
 | `semantica-common` `SemanticaTest` | Layers, priorities, owners, watching, failing sources, checks, issue reporting, nested messages, dates, numbers and dates formatted from many threads at once. |
 | `semantica-common` `SemanticaContentTest` | Contents: own text, references in the reader's locale with the content's values, syntax errors, `check`. |
 | `semantica-common` `SemanticaAuthorityTest` | An authority answers a message, a reference with the values it is passed, a nested message and a content's reference first; the catalog answers what it does not have. |

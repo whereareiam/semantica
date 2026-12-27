@@ -90,15 +90,16 @@ Plurals and selects nest without limit inside each other's branches.
 
 ## Full stops
 
-A value may bring a full stop of its own: the `г.` of a Russian date, an abbreviation in a name, an ellipsis. The sentence around it then shows one full stop, not two. A full stop of the message is left out where the text shown before it already ends in `.` or `…`:
+A value may end the sentence itself: with the `г.` of a Russian date, an abbreviation in a name, or the `!` of a reason someone wrote. The message then adds no full stop. A full stop of the message is left out where the text shown before it already ends in `.`, `…`, `!` or `?`:
 
 | Message | Value | Shows |
 | --- | --- | --- |
 | `Открыто до {date}.` | `5 января 2027 г.` | `Открыто до 5 января 2027 г.` |
 | `You joined {guild}.` | `Foxes Inc.` | `You joined Foxes Inc.` |
+| `Reason: {reason}.` | `Cheating!` | `Reason: Cheating!` |
 | `It takes {count, plural, one {# min.} other {# mins.}}.` | `5` | `It takes 5 mins.` |
 
-This holds where a text of the message meets what is shown before it: after a value, at the start and after the end of a branch, and at the start and after the end of a [reference or a nested text](../references/index.md). Full stops written side by side in one text stay as written, and a value never changes.
+This holds where a text of the message meets what is shown before it: after a value, at the start and after the end of a branch, and at the start and after the end of a [reference or a nested text](../references/index.md). What one text writes side by side, such as `..`, stays as written, and a value never changes.
 
 The full stop stays when more follows it directly, or another sign stands before it:
 
