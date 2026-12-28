@@ -63,6 +63,15 @@ class PaletteSourceTest {
 	}
 
 	@Test
+	void aPluginsOwnDefaultsLastUntilANetworkHasAPalette() {
+		AdventureRenderer own = AdventureRenderer.following(TagPolicy.styles(), ORANGE, Duration.ZERO);
+		assertEquals(TextColor.color(0xF38A26), topic(own).color());
+
+		register(AdventureRenderer.of(TagPolicy.styles(), Palette.defaults().with(Map.of("topic", "#81D7CB"))));
+		assertEquals(TextColor.color(0x81D7CB), topic(own).color());
+	}
+
+	@Test
 	void aRendererWithAPaletteKeepsIt() {
 		register(AdventureRenderer.of(TagPolicy.styles(), Palette.defaults()));
 
