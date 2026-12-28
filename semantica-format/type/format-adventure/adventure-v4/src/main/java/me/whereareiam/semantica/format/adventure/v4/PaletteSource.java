@@ -35,10 +35,10 @@ final class PaletteSource {
 	}
 
 	/**
-	 * Returns a source of the authority's palette, or of the default one without an authority.
+	 * Returns a source of the authority's palette, or of the given one without an authority.
 	 */
-	static PaletteSource network(Duration interval) {
-		return new PaletteSource(Palette::defaults, new AuthorityLookup(AdventureTranslator.AUTHORITY, interval), interval);
+	static PaletteSource network(Palette defaults, Duration interval) {
+		return new PaletteSource(() -> defaults, new AuthorityLookup(AdventureTranslator.AUTHORITY, interval), interval);
 	}
 
 	/**

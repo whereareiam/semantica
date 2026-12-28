@@ -44,7 +44,8 @@ import java.util.regex.Pattern;
  * }</pre>
  *
  * <p>Named styles such as {@code <player>} look as the authority's palette says while there is an authority, else as
- * {@link Palette#defaults()} does; a renderer made with a palette always applies that one.</p>
+ * {@link Palette#defaults()} does, or the palette {@link #following(TagPolicy, Palette)} was given; a renderer made
+ * {@link #of(TagPolicy, Palette) of} a palette always applies that one.</p>
  *
  * <p>A {@link Rendering} adds what one reader needs, such as their placeholders, to the literal parts only.</p>
  */
@@ -97,8 +98,24 @@ public final class AdventureRenderer implements Renderer<Component> {
 		return new AdventureRenderer(policy, PaletteSource.own(Objects.requireNonNull(palette, "palette")));
 	}
 
+	/**
+	 * Creates a renderer that applies the tags of a policy and the authority's palette while there is one, else a palette
+	 * of its own, such as the looks a plugin has on a server without a network.
+	 *
+	 * @param policy   the allowed tags
+	 * @param defaults how the named styles look without an authority
+	 * @return the renderer
+	 */
+	public static @NotNull AdventureRenderer following(@NotNull TagPolicy policy, @NotNull Palette defaults) {
+		return following(policy, defaults, AdventureTranslator.AUTHORITY_INTERVAL);
+	}
+
+	static AdventureRenderer following(TagPolicy policy, Palette defaults, Duration interval) {
+		return new AdventureRenderer(policy, PaletteSource.network(Objects.requireNonNull(defaults, "defaults"), interval));
+	}
+
 	static AdventureRenderer of(TagPolicy policy, Duration interval) {
-		return new AdventureRenderer(policy, PaletteSource.network(interval));
+		return following(policy, Palette.defaults(), interval);
 	}
 
 	/**

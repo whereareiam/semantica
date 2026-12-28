@@ -123,7 +123,13 @@ Palette palette = Palette.defaults().with(Map.of("topic", "#F38A26", "heading", 
 AdventureTranslator.authority(networkSemantica, AdventureRenderer.of(TagPolicy.styles(), palette));
 ```
 
-A renderer made with a palette of its own keeps it whatever the network says.
+A plugin whose words look otherwise on a server without a network gives its own defaults, which a network's palette still replaces:
+
+```java
+AdventureRenderer.following(TagPolicy.styles(), Palette.defaults().with(Map.of("name", "#AAAAAA")));
+```
+
+A renderer made `of` a palette keeps it whatever the network says.
 
 ## Adventure's GlobalTranslator
 
